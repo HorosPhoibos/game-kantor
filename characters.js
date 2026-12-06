@@ -2,6 +2,7 @@
 //  DAFTAR KRU — tambah orang baru cukup di sini.
 //  1. Taruh fotonya di folder photos/
 //  2. Tambah baris di CROPS pada tools_crop.py, lalu jalankan:  python tools_crop.py
+//     lalu rapikan fotonya (latar & posisi mata seragam):  swift tools/potret.swift
 //  3. Tambah satu baris di bawah ini (id harus sama dengan nama file di faces/)
 //
 //  skill: "ngebut"  -> mobil +10% lebih cepat
@@ -68,21 +69,21 @@ window.BRAWL = {
 //       "cat"    -> lepas kucing peliharaan untuk mencakar lawan
 // ============================================================
 window.RING = {
-  sidik:  { sig: "throw",  obj: "kardus",    name: "Kardus Kilat" },
+  sidik:  { sig: "ram",    obj: "mobil",     name: "Sopir Evalia Nyeruduk", tint: 0xdfe3e8 },
   monang: { sig: "cat",    obj: "kucing",    name: "Kucing Kesayangan Monang" },
-  wawan:  { sig: "weapon", obj: "palu",      name: "Palu Tukang" },
-  dani:   { sig: "weapon", obj: "palu",      name: "Palu Godam Mantan Tukang" },
-  sharil: { sig: "choke",  obj: "mouse",     name: "Lilitan Kabel Mouse" },
-  fajar:  { sig: "throw",  obj: "bola",      name: "Tendangan Bola Barca" },
-  lana:   { sig: "choke",  obj: "kabel",     name: "Lilit Kabel LAN" },
-  anang:  { sig: "weapon", obj: "monitor",   name: "Monitor Melayang" },
+  wawan:  { sig: "kebal",  obj: "palu",      name: "Ilmu Kebal Tenaga Dalam" },
+  dani:   { sig: "weapon", obj: "palu",      name: "Palu Godam: Makna Paku" },
+  sharil: { sig: "ram",    obj: "truk",      name: "Mobil Box Mundur, Tit Tit Tit" },
+  fajar:  { sig: "throw",  obj: "bola",      name: "Tendangan Bola ala Barca", kick: true },
+  lana:   { sig: "tikus",  obj: "kardus",    name: "Lewat Jalan Tikus: Paket COD Kilat", stun: true },
+  anang:  { sig: "weapon", obj: "raket",     name: "Raket Nyamuk Oprekan 1000 Volt" },
   pakrt:  { sig: "weapon", obj: "kentongan", name: "Pentungan Ronda" },
-  josh:   { sig: "throw",  obj: "sp",        name: "Surat Peringatan dari Papa", stun: true },
-  irul:   { sig: "weapon", obj: "cpu",       name: "CPU Gede" },
-  paktas: { sig: "throw",  obj: "tas",       name: "Lempar Tas Kerja" },
-  ardi:   { sig: "throw",  obj: "bola",      name: "Tendangan Setan Merah" },
-  hery:   { sig: "weapon", obj: "printer",   name: "Printer Macet" },
-  heriw:  { sig: "throw",  obj: "gorengan",  name: "Gorengan Panas" },
-  ali:    { sig: "weapon", obj: "stempel",   name: "Stempel ACC" },
-  topik:  { sig: "throw",  obj: "laptop",    name: "Laptop Berisi Virus", stun: true },
+  josh:   { sig: "time",   obj: "jam",       name: "Jam Tangan Stop: Waktu Berhenti" },
+  irul:   { sig: "weapon", obj: "kursi",     name: "Kursi Tawuran Legendaris" },
+  paktas: { sig: "throw",  obj: "tas",       name: "Tas Kerja Paling Senior" },
+  ardi:   { sig: "ram",    obj: "sepeda",    name: "Gowes Seruduk", tint: 0x1f9bd6 },
+  hery:   { sig: "nasihat", obj: "",         name: "Nasihat Bijak" },
+  heriw:  { sig: "throw",  obj: "gorengan",  name: "Hujan Gorengan Panas", rain: 6 },
+  ali:    { sig: "weapon", obj: "printer",   name: "Printer Habis Diservis" },
+  topik:  { sig: "hack",   obj: "laptop",    name: "Hack Sistem Lawan" },
 };

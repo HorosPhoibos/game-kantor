@@ -96,17 +96,17 @@
       const img = new Image();
       img.onload = () => { faceImg[c.id] = img; res(); };
       img.onerror = () => res();
-      img.src = "faces/" + c.id + ".png";
+      img.src = "wajah/" + c.id + ".jpg";
     })));
   }
   function stickerTexture(c) {
     if (faceTex[c.id]) return faceTex[c.id];
-    const W = 256, H = 320, cv = document.createElement("canvas");
+    const W = 512, H = 640, cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
     const oval = (pad) => { g.beginPath(); g.ellipse(W / 2, H / 2, W / 2 - pad, H / 2 - pad, 0, 0, TAU); };
-    oval(2); g.fillStyle = "#1d1530"; g.fill();
-    oval(9); g.fillStyle = "#ffffff"; g.fill();
+    oval(4); g.fillStyle = "#1d1530"; g.fill();
+    oval(36); g.fillStyle = "#ffffff"; g.fill();
     oval(18); g.save(); g.clip();
     g.fillStyle = c.skin; g.fillRect(0, 0, W, H);
     if (faceImg[c.id]) g.drawImage(faceImg[c.id], 0, 0, W, H);
@@ -611,10 +611,10 @@
     G.hudF.forEach((f, i) => {
       document.querySelector(i ? ".side.r" : ".side.l").style.visibility = f ? "visible" : "hidden";
       if (!f) return;
-      $("h-f" + (i + 1)).src = "faces/" + f.c.id + ".png";
+      $("h-f" + (i + 1)).src = "potret/" + f.c.id + ".jpg";
       $("h-n" + (i + 1)).textContent = f.c.name + (f.cpu ? " 🤖" : "");
     });
-    $("roster").innerHTML = ffa() ? G.f.map((f, i) => `<div class="rs${f.cpu ? "" : " me"}" id="rs${i}"><img src="faces/${f.c.id}.png" alt=""><i><b id="rsb${i}"></b></i></div>`).join("") : "";
+    $("roster").innerHTML = ffa() ? G.f.map((f, i) => `<div class="rs${f.cpu ? "" : " me"}" id="rs${i}"><img src="potret/${f.c.id}.jpg" alt=""><i><b id="rsb${i}"></b></i></div>`).join("") : "";
   }
   function hudUpdate(dt) {
     if (ffa()) G.f.forEach((f, i) => { const b = $("rsb" + i); if (b) { b.style.width = (f.hp / HP) * 100 + "%"; $("rs" + i).classList.toggle("ko", f.st === "ko"); } });
@@ -659,7 +659,7 @@
     $("grid").innerHTML = CREW.map((c) => {
       const cls = G.p1 === c ? "p1" : G.p2 === c ? "p2" : "";
       const badge = G.p1 === c ? '<span class="badge">P1</span>' : G.p2 === c ? `<span class="badge">${G.mode === "2p" || G.mode === "ffa" ? "P2" : "LAWAN"}</span>` : "";
-      return `<button class="fighter ${cls}" data-id="${c.id}">${badge}<img src="faces/${c.id}.png" alt=""><b>${c.name}</b><small>⭐ ${spOf(c).name}</small></button>`;
+      return `<button class="fighter ${cls}" data-id="${c.id}">${badge}<img src="potret/${c.id}.jpg" alt=""><b>${c.name}</b><small>⭐ ${spOf(c).name}</small></button>`;
     }).join("");
     $("arenas").innerHTML = [{ id: "random", name: "🎲 Acak", desc: "Biar seru" }].concat(ARENAS).map((a) => `<button class="arena" data-id="${a.id}" aria-pressed="${G.arena === a.id}">${a.name}<small>${a.desc}</small></button>`).join("");
     $("ffa-n").innerHTML = [3, 4, 5, 6, 7, 8].filter((n) => n <= CREW.length).map((n) => `<button data-n="${n}" aria-pressed="${G.ffaN === n}">${n} orang</button>`).join("");
@@ -776,15 +776,15 @@
     G.state = "result";
     const human = G.f[0], youWin = winner === human;
     setHud(false);
-    $("r-face").src = "faces/" + winner.c.id + ".png";
+    $("r-face").src = "potret/" + winner.c.id + ".jpg";
     $("b-next").hidden = true; $("r-ladder").innerHTML = "";
     if (ffa()) {
       const N = G.f.length, rank = (f) => (f === winner ? 1 : G.elim.includes(f) ? N - G.elim.indexOf(f) : 2);
       const humans = G.f.filter((f) => !f.cpu), won = humans.includes(winner);
-      $("r-face").src = "faces/" + (winner || humans[0]).c.id + ".png";
+      $("r-face").src = "potret/" + (winner || humans[0]).c.id + ".jpg";
       $("r-big").textContent = winner ? (won ? `👑 ${winner.c.name} JUARA TAWURAN!` : `${winner.c.name} juara tawuran`) : "Semua tumbang!";
       $("r-sub").textContent = humans.map((h) => `${h.c.name}: peringkat ${rank(h)} dari ${N}`).join(" · ");
-      $("r-ladder").innerHTML = G.f.slice().sort((a, b) => rank(a) - rank(b)).map((f) => `<div class="${f === winner ? "now" : ""}"><img src="faces/${f.c.id}.png" alt="">#${rank(f)} ${f.c.name}</div>`).join("");
+      $("r-ladder").innerHTML = G.f.slice().sort((a, b) => rank(a) - rank(b)).map((f) => `<div class="${f === winner ? "now" : ""}"><img src="potret/${f.c.id}.jpg" alt="">#${rank(f)} ${f.c.name}</div>`).join("");
       won ? sfx.win() : sfx.ko();
       show("s-result");
       return;
@@ -798,7 +798,7 @@
         else { $("r-big").textContent = "MENANG! 🎉"; $("r-sub").textContent = `Lawan berikutnya: ${t.opps[t.idx].name} (${DIFFS[t.diffs[t.idx]].label})`; $("b-next").hidden = false; }
         sfx.win();
       } else { $("r-big").textContent = "Yah, kalah… 😅"; $("r-sub").textContent = `${winner.c.name} terlalu kuat. Coba lagi dari awal!`; sfx.ko(); }
-      $("r-ladder").innerHTML = t.opps.map((c, i) => `<div class="${i < t.idx ? "beat" : i === t.idx && t.idx < t.opps.length ? "now" : ""}"><img src="faces/${c.id}.png" alt="">${c.name}</div>`).join("");
+      $("r-ladder").innerHTML = t.opps.map((c, i) => `<div class="${i < t.idx ? "beat" : i === t.idx && t.idx < t.opps.length ? "now" : ""}"><img src="potret/${c.id}.jpg" alt="">${c.name}</div>`).join("");
     } else {
       $("r-big").textContent = youWin ? `${human.c.name} MENANG! 🏆` : "Yah, kalah… 😅";
       $("r-sub").textContent = youWin ? `Mantap, ${winner === human ? other(human).c.name : ""} KO!` : `${winner.c.name} menang kali ini. Balas dendam?`;

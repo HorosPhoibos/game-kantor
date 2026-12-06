@@ -52,7 +52,7 @@
     if (cell.id === "thr") return { cls: "thr", html: `🧧<b>x${cell.mult}</b>` };
     if (LOW[cell.id]) return { cls: "low", html: LOW[cell.id][0], style: `--bg:${LOW[cell.id][1]}` };
     const f = faces[cell.id];
-    return { cls: "face", html: f ? `<img src="faces/${f.c.id}.png" alt="${f.c.name}">` : "⭐", style: `--c:${f ? f.col : "#fff"}` };
+    return { cls: "face", html: f ? `<img src="potret/${f.c.id}.jpg" alt="${f.c.name}">` : "⭐", style: `--c:${f ? f.col : "#fff"}` };
   }
 
   // ---------- grid ----------
@@ -72,7 +72,7 @@
   let player = null, bet = store.get("hk_bet", 20), turbo = store.get("hk_turbo", false), busy = false, autoLeft = 0;
   const BETS = [10, 20, 50, 100, 200];
   function renderPlayer() {
-    $("p-face").src = "faces/" + player.id + ".png";
+    $("p-face").src = "potret/" + player.id + ".jpg";
     $("p-name").textContent = player.name;
     $("p-pts").textContent = "💰 " + fmt(getPts(player.id));
     $("bet").textContent = bet;
@@ -80,7 +80,7 @@
   }
   function pickPlayer() {
     const ov = $("ov");
-    ov.innerHTML = `<div class="card"><h3>Siapa yang main?</h3><div class="who">${CREW.map((c) => `<button data-id="${c.id}" aria-pressed="${player && player.id === c.id}"><img src="faces/${c.id}.png" alt="">${c.name}<small>💰${fmt(getPts(c.id))}</small></button>`).join("")}</div><div style="text-align:right;margin-top:10px"><button class="btn" id="ov-close">Tutup</button></div></div>`;
+    ov.innerHTML = `<div class="card"><h3>Siapa yang main?</h3><div class="who">${CREW.map((c) => `<button data-id="${c.id}" aria-pressed="${player && player.id === c.id}"><img src="potret/${c.id}.jpg" alt="">${c.name}<small>💰${fmt(getPts(c.id))}</small></button>`).join("")}</div><div style="text-align:right;margin-top:10px"><button class="btn" id="ov-close">Tutup</button></div></div>`;
     ov.hidden = false;
     ov.querySelector(".who").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; player = CREW.find((c) => c.id === b.dataset.id); store.set("hk_player", player.id); sfx.click(); ov.hidden = true; renderPlayer(); };
     $("ov-close").onclick = () => { if (player) ov.hidden = true; };
@@ -234,16 +234,16 @@
   addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); if (!busy && $("ov").hidden) spinOnce(); } });
 
   // ---------- mulai ----------
-  Promise.all(CREW.map((c) => new Promise((res) => { const i = new Image(); i.onload = () => res(c); i.onerror = () => res(null); i.src = "faces/" + c.id + ".png"; }))).then((ok) => {
+  Promise.all(CREW.map((c) => new Promise((res) => { const i = new Image(); i.onload = () => res(c); i.onerror = () => res(null); i.src = "wajah/" + c.id + ".jpg"; }))).then((ok) => {
     CREW = ok.filter(Boolean);
     const chosen = FACE_PREF.map((id) => CREW.find((c) => c.id === id)).filter(Boolean);
     CREW.forEach((c) => { if (chosen.length < 4 && !chosen.includes(c)) chosen.push(c); });
     ["f1", "f2", "f3", "f4"].forEach((k, i) => { if (chosen[i]) faces[k] = { c: chosen[i], col: FACE_COL[i] }; });
     const boss = faces.f4 ? faces.f4.c : CREW[0];
-    $("boss-face").src = "faces/" + boss.id + ".png";
+    $("boss-face").src = "potret/" + boss.id + ".jpg";
     // tabel hadiah
     const rows = E.SYMBOLS.slice().reverse().map((s) => {
-      const ic = LOW[s.id] ? `<div class="ic" style="background:${LOW[s.id][1]}">${LOW[s.id][0]}</div>` : `<div class="ic"><img src="faces/${faces[s.id].c.id}.png" alt=""></div>`;
+      const ic = LOW[s.id] ? `<div class="ic" style="background:${LOW[s.id][1]}">${LOW[s.id][0]}</div>` : `<div class="ic"><img src="potret/${faces[s.id].c.id}.jpg" alt=""></div>`;
       return `<div>${ic}<span>8+: x${s.pays[0]}<br>10+: x${s.pays[1]}<br>12+: x${s.pays[2]}</span></div>`;
     });
     rows.push(`<div><div class="ic" style="background:#ffb300">📜</div><span>SK Naik Gaji<br>4+ = 10 gratis</span></div>`);

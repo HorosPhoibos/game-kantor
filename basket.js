@@ -371,8 +371,8 @@
     Object.assign(S, { score: [0, 0], clock: 360, gt: 0, phase: "intro", hype: 0.6, lastFeed: -9, paused: false });
     S.p.forEach((p) => { p.x = dir(p.team) * -2 - dir(p.team) * p.idx * 2; p.z = (p.idx - 1) * 3; p.a = Math.atan2(-p.x, 0); });
     drawScoreboard();
-    $("sc-f0").innerHTML = teams[0].map((c) => `<img src="faces/${c.id}.png" alt="">`).join("");
-    $("sc-f1").innerHTML = teams[1].map((c) => `<img src="faces/${c.id}.png" alt="">`).join("");
+    $("sc-f0").innerHTML = teams[0].map((c) => `<img src="potret/${c.id}.jpg" alt="">`).join("");
+    $("sc-f1").innerHTML = teams[1].map((c) => `<img src="potret/${c.id}.jpg" alt="">`).join("");
     show(null); setHud(true); hudScore();
     $("c-pause").textContent = "⏸";
     stage.snap(new THREE.Vector3(0, 1.2, 0));
@@ -399,12 +399,12 @@
     const w = S.winner;
     K.settle(S.bets, w);
     setHud(false);
-    $("r-faces").innerHTML = S.p.filter((p) => p.team === w).map((p) => `<img class="result-face" style="width:96px;height:118px;margin-top:0" src="faces/${p.c.id}.png" alt="">`).join("");
+    $("r-faces").innerHTML = S.p.filter((p) => p.team === w).map((p) => `<img class="result-face" style="width:96px;height:118px;margin-top:0" src="potret/${p.c.id}.jpg" alt="">`).join("");
     $("r-big").textContent = `TIM ${TEAMS[w].toUpperCase()} MENANG!`;
     $("r-how").textContent = `Skor akhir ${S.score[0]} – ${S.score[1]}`;
     const mvp = S.p.slice().sort((a, b) => b.pts - a.pts)[0];
-    $("r-box").innerHTML = S.p.slice().sort((a, b) => b.pts - a.pts).map((p) => `<div><img src="faces/${p.c.id}.png" alt="" style="border-color:${hex(TEAMC[p.team])}">${p.c.name}${p === mvp ? " ⭐ MVP" : ""}<span>${p.pts} poin · ${p.reb} reb · ${p.ast} ast · ${p.stl} curi</span></div>`).join("");
-    const bets = S.bets.map((b) => `<div class="bet"><img src="faces/${b.who}.png" alt="">${CREW.find((c) => c.id === b.who).name} → Tim ${TEAMS[b.pick]} (${fmt(b.amount)})<span class="res ${b.res > 0 ? "win" : "lose"}">${b.res > 0 ? "+" + fmt(b.res) : "kalah"}</span></div>`).join("");
+    $("r-box").innerHTML = S.p.slice().sort((a, b) => b.pts - a.pts).map((p) => `<div><img src="potret/${p.c.id}.jpg" alt="" style="border-color:${hex(TEAMC[p.team])}">${p.c.name}${p === mvp ? " ⭐ MVP" : ""}<span>${p.pts} poin · ${p.reb} reb · ${p.ast} ast · ${p.stl} curi</span></div>`).join("");
+    const bets = S.bets.map((b) => `<div class="bet"><img src="potret/${b.who}.jpg" alt="">${CREW.find((c) => c.id === b.who).name} → Tim ${TEAMS[b.pick]} (${fmt(b.amount)})<span class="res ${b.res > 0 ? "win" : "lose"}">${b.res > 0 ? "+" + fmt(b.res) : "kalah"}</span></div>`).join("");
     $("r-bets-wrap").hidden = !bets; $("r-bets").innerHTML = bets;
     S.phase = "done";
     show("s-result");
@@ -427,7 +427,7 @@
   function renderPick() {
     $("pick-grid").innerHTML = CREW.map((c) => {
       const t = teamsSel[0].includes(c) ? 0 : teamsSel[1].includes(c) ? 1 : -1;
-      return `<button class="pf" data-id="${c.id}" ${t >= 0 ? `style="background:${hex(TEAMC[t])}55"` : ""}>${t >= 0 ? `<span class="tagc" style="background:${hex(TEAMC[t])}">${TEAMS[t].toUpperCase()}</span>` : ""}<img src="faces/${c.id}.png" alt="">${c.name}<small>⭐ ${K.statsOf(c).rating}</small></button>`;
+      return `<button class="pf" data-id="${c.id}" ${t >= 0 ? `style="background:${hex(TEAMC[t])}55"` : ""}>${t >= 0 ? `<span class="tagc" style="background:${hex(TEAMC[t])}">${TEAMS[t].toUpperCase()}</span>` : ""}<img src="potret/${c.id}.jpg" alt="">${c.name}<small>⭐ ${K.statsOf(c).rating}</small></button>`;
     }).join("");
     $("pick-title").textContent = `Biru ${teamsSel[0].length}/3 · Merah ${teamsSel[1].length}/3`;
     $("pick-ok").disabled = teamsSel[0].length !== 3 || teamsSel[1].length !== 3;
@@ -448,14 +448,14 @@
     S.bets = [];
     const odds = K.oddsFor(teamsSel.map((l) => l.reduce((s, c) => s + K.statsOf(c).rating, 0) / 3));
     S.odds = odds;
-    $("bet-teams").innerHTML = [0, 1].map((t) => `<div class="team" style="border-color:${hex(TEAMC[t])}"><div class="faces">${teamsSel[t].map((c) => `<img src="faces/${c.id}.png" alt="">`).join("")}</div><b>Tim ${TEAMS[t]}</b><small>${teamsSel[t].map((c) => c.name).join(", ")}</small><br><span class="odds">x${odds[t]}</span></div>`).join('<div class="vs-mid">VS</div>');
+    $("bet-teams").innerHTML = [0, 1].map((t) => `<div class="team" style="border-color:${hex(TEAMC[t])}"><div class="faces">${teamsSel[t].map((c) => `<img src="potret/${c.id}.jpg" alt="">`).join("")}</div><b>Tim ${TEAMS[t]}</b><small>${teamsSel[t].map((c) => c.name).join(", ")}</small><br><span class="odds">x${odds[t]}</span></div>`).join('<div class="vs-mid">VS</div>');
     renderBets();
     show("s-bet");
   }
   function whoPick(c) { K.betModal(c, [0, 1].map((t) => ({ label: `Tim ${TEAMS[t]}`, mult: S.odds[t] })), (bet) => { S.bets.push(bet); renderBets(); K.renderWho($("bet-who"), CREW, whoPick); }); }
   function renderBets() {
     K.renderWho($("bet-who"), CREW, whoPick);
-    $("bet-list").innerHTML = S.bets.map((b, i) => `<div class="bet"><img src="faces/${b.who}.png" alt="">${CREW.find((c) => c.id === b.who).name} pasang <b>${fmt(b.amount)}</b> untuk <b>Tim ${TEAMS[b.pick]}</b> · x${b.mult}<button class="x" data-i="${i}">✕</button></div>`).join("") || "<small>Belum ada taruhan. Boleh langsung mulai juga.</small>";
+    $("bet-list").innerHTML = S.bets.map((b, i) => `<div class="bet"><img src="potret/${b.who}.jpg" alt="">${CREW.find((c) => c.id === b.who).name} pasang <b>${fmt(b.amount)}</b> untuk <b>Tim ${TEAMS[b.pick]}</b> · x${b.mult}<button class="x" data-i="${i}">✕</button></div>`).join("") || "<small>Belum ada taruhan. Boleh langsung mulai juga.</small>";
     $("bet-list").querySelectorAll(".x").forEach((x) => x.onclick = () => { const b = S.bets.splice(+x.dataset.i, 1)[0]; K.setPts(b.who, K.getPts(b.who) + b.amount); renderBets(); });
   }
   $("bet-back").onclick = () => { S.bets.forEach((b) => K.setPts(b.who, K.getPts(b.who) + b.amount)); S.bets = []; show("s-title"); };

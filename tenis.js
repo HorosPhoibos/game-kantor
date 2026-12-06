@@ -364,7 +364,7 @@
   function hud() {
     const P = S.p; if (P.length < 2) return;
     P.forEach((p, i) => {
-      $("sb-f" + i).src = "faces/" + p.c.id + ".png"; $("sb-n" + i).textContent = p.c.name;
+      $("sb-f" + i).src = "potret/" + p.c.id + ".jpg"; $("sb-n" + i).textContent = p.c.name;
       $("sb-s" + i).textContent = M_.server === i ? "🎾" : "";
       $("sb-g" + i).innerHTML = M_.sets.map((s) => `<span>${s[i]}</span>`).join("") + `<span class="cur">${M_.games[i]}</span>`;
       $("sb-p" + i).textContent = M_.tb ? M_.tb[i] : (M_.pts[0] >= 3 && M_.pts[1] >= 3 ? (M_.pts[i] > M_.pts[1 - i] ? "AD" : "40") : PN[Math.min(3, M_.pts[i])]);
@@ -422,11 +422,11 @@
     const w = S.winner, P = S.p;
     K.settle(S.bets, w);
     setHud(false);
-    $("r-face").src = "faces/" + P[w].c.id + ".png";
+    $("r-face").src = "potret/" + P[w].c.id + ".jpg";
     $("r-big").textContent = `${P[w].c.name} MENANG!`;
     $("r-how").textContent = `Skor: ${M_.sets.map((s) => `${s[0]}-${s[1]}`).join(", ")} · ${SURF[S.courtKey].name}`;
-    $("r-box").innerHTML = P.map((p) => `<div><img src="faces/${p.c.id}.png" alt="" style="border-color:${hex(COLORS[p.i])}">${p.c.name}<span>${p.stats.pts} poin · ${p.stats.ace} ace · ${p.stats.win} winner · ${p.stats.err} error · ${p.stats.df} DF</span></div>`).join("");
-    const bets = S.bets.map((b) => `<div class="bet"><img src="faces/${b.who}.png" alt="">${CREW.find((c) => c.id === b.who).name} → ${P[b.pick].c.name} (${fmt(b.amount)})<span class="res ${b.res > 0 ? "win" : "lose"}">${b.res > 0 ? "+" + fmt(b.res) : "kalah"}</span></div>`).join("");
+    $("r-box").innerHTML = P.map((p) => `<div><img src="potret/${p.c.id}.jpg" alt="" style="border-color:${hex(COLORS[p.i])}">${p.c.name}<span>${p.stats.pts} poin · ${p.stats.ace} ace · ${p.stats.win} winner · ${p.stats.err} error · ${p.stats.df} DF</span></div>`).join("");
+    const bets = S.bets.map((b) => `<div class="bet"><img src="potret/${b.who}.jpg" alt="">${CREW.find((c) => c.id === b.who).name} → ${P[b.pick].c.name} (${fmt(b.amount)})<span class="res ${b.res > 0 ? "win" : "lose"}">${b.res > 0 ? "+" + fmt(b.res) : "kalah"}</span></div>`).join("");
     $("r-bets-wrap").hidden = !bets; $("r-bets").innerHTML = bets;
     S.phase = "done";
     show("s-result");
@@ -451,7 +451,7 @@
   $("go-rand").onclick = () => { K.sfx.click(); pickSel = shuffle(CREW).slice(0, 2); openBet(); };
   function renderPick() {
     $("pick-title").textContent = pickSel.length < 2 ? `Pilih pemain ${pickSel.length + 1} dari 2` : "Siap!";
-    $("pick-grid").innerHTML = CREW.map((c) => { const i = pickSel.indexOf(c); return `<button class="pf" data-id="${c.id}" ${i >= 0 ? `style="background:${hex(COLORS[i])}55"` : ""}>${i >= 0 ? `<span class="tagc" style="background:${hex(COLORS[i])}">P${i + 1}</span>` : ""}<img src="faces/${c.id}.png" alt="">${c.name}<small>⭐ ${K.statsOf(c).rating}</small></button>`; }).join("");
+    $("pick-grid").innerHTML = CREW.map((c) => { const i = pickSel.indexOf(c); return `<button class="pf" data-id="${c.id}" ${i >= 0 ? `style="background:${hex(COLORS[i])}55"` : ""}>${i >= 0 ? `<span class="tagc" style="background:${hex(COLORS[i])}">P${i + 1}</span>` : ""}<img src="potret/${c.id}.jpg" alt="">${c.name}<small>⭐ ${K.statsOf(c).rating}</small></button>`; }).join("");
     $("pick-ok").disabled = pickSel.length !== 2;
   }
   $("pick-grid").onclick = (e) => { const b = e.target.closest(".pf"); if (!b) return; const c = CREW.find((x) => x.id === b.dataset.id); K.sfx.click(); const i = pickSel.indexOf(c); if (i >= 0) pickSel.splice(i, 1); else if (pickSel.length < 2) pickSel.push(c); else pickSel[1] = c; renderPick(); };
@@ -461,13 +461,13 @@
   function openBet() {
     S.bets = [];
     S.odds = K.oddsFor(pickSel.map((c) => K.statsOf(c).rating));
-    $("bet-teams").innerHTML = pickSel.map((c, i) => { const st = K.statsOf(c); return `<div class="team" style="border-color:${hex(COLORS[i])}"><div class="faces"><img src="faces/${c.id}.png" alt="" style="width:72px;height:88px"></div><b>${c.name}</b><small>Tenaga ${st.power} · Lari ${st.speed} · Tenang ${st.chin}</small><br><span class="odds">x${S.odds[i]}</span></div>`; }).join('<div class="vs-mid">VS</div>');
+    $("bet-teams").innerHTML = pickSel.map((c, i) => { const st = K.statsOf(c); return `<div class="team" style="border-color:${hex(COLORS[i])}"><div class="faces"><img src="potret/${c.id}.jpg" alt="" style="width:72px;height:88px"></div><b>${c.name}</b><small>Tenaga ${st.power} · Lari ${st.speed} · Tenang ${st.chin}</small><br><span class="odds">x${S.odds[i]}</span></div>`; }).join('<div class="vs-mid">VS</div>');
     renderBets(); show("s-bet");
   }
   function whoPick(c) { K.betModal(c, pickSel.map((p, i) => ({ label: p.name, mult: S.odds[i] })), (bet) => { S.bets.push(bet); renderBets(); }); }
   function renderBets() {
     K.renderWho($("bet-who"), CREW, whoPick);
-    $("bet-list").innerHTML = S.bets.map((b, i) => `<div class="bet"><img src="faces/${b.who}.png" alt="">${CREW.find((c) => c.id === b.who).name} pasang <b>${fmt(b.amount)}</b> untuk <b>${pickSel[b.pick].name}</b> · x${b.mult}<button class="x" data-i="${i}">✕</button></div>`).join("") || "<small>Belum ada taruhan. Boleh langsung mulai juga.</small>";
+    $("bet-list").innerHTML = S.bets.map((b, i) => `<div class="bet"><img src="potret/${b.who}.jpg" alt="">${CREW.find((c) => c.id === b.who).name} pasang <b>${fmt(b.amount)}</b> untuk <b>${pickSel[b.pick].name}</b> · x${b.mult}<button class="x" data-i="${i}">✕</button></div>`).join("") || "<small>Belum ada taruhan. Boleh langsung mulai juga.</small>";
     $("bet-list").querySelectorAll(".x").forEach((x) => x.onclick = () => { const b = S.bets.splice(+x.dataset.i, 1)[0]; K.setPts(b.who, K.getPts(b.who) + b.amount); renderBets(); });
   }
   $("bet-back").onclick = () => { S.bets.forEach((b) => K.setPts(b.who, K.getPts(b.who) + b.amount)); S.bets = []; show("s-title"); };

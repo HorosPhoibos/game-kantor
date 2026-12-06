@@ -22,7 +22,7 @@ Lalu buka http://localhost:8080 di browser. Kalau `index.html` dibuka langsung t
 ## Tambah orang baru
 1. Simpan fotonya di folder `photos/` (misalnya `photos/budi.jpg`).
 2. Di `tools_crop.py`, tambah satu baris ke `CROPS`: `"budi": ("budi.jpg", tengahX, atasKepala, lebar)`.
-3. Jalankan `python tools_crop.py`. Hasil potongannya ada di `faces/budi.png`, cek apakah wajahnya pas.
+3. Jalankan `python tools_crop.py`. Hasil potongannya ada di `faces/budi.png`, cek apakah wajahnya pas. Lalu jalankan `swift tools/potret.swift` (perlu Mac) supaya foto di menu dan HUD dapat latar dan posisi mata yang seragam di `potret/budi.png`. Foto di `potret/` sekarang hasil rapian Gemini: simpan hasilnya sebagai `gk-budi.png` di satu folder, lalu jalankan `swift tools/potret_ai.swift <folder>` supaya ukuran wajah dan posisi matanya sama dengan yang lain. Untuk muka di kepala 3D, jalankan juga `swift tools/wajah_ai.swift <folder>`: hasilnya masuk `wajah/budi.jpg`, dan tiga angka posisi mata dan mulut yang dicetak dimasukkan ke `FACE` di `real3d.js`.
 4. Di `characters.js`, tambah satu baris di `CREW` dengan `id: "budi"`, dan satu baris di `BRAWL` untuk jurusnya.
 
 Orang yang fotonya belum ada di `faces/` disembunyikan otomatis dari game.

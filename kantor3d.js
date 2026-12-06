@@ -131,7 +131,7 @@
       const img = new Image();
       img.onload = () => { K.faceImg[c.id] = img; res(c); };
       img.onerror = () => res(null);
-      img.src = "faces/" + c.id + ".png";
+      img.src = "wajah/" + c.id + ".jpg";
     }))).then((l) => l.filter(Boolean));
   };
   const headMats = {};
@@ -150,7 +150,7 @@
       } catch (e) { /* abaikan */ }
     }
     const texMat = (w, h, draw, nearest) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; draw(cv.getContext("2d"), w, h); const t = new THREE.CanvasTexture(cv); if (nearest) t.magFilter = THREE.NearestFilter; else t.minFilter = THREE.LinearFilter; return new THREE.MeshLambertMaterial({ map: t }); };
-    const front = texMat(128, 144, (g) => { g.fillStyle = c.skin; g.fillRect(0, 0, 128, 144); if (img) g.drawImage(img, img.width * 0.09, img.height * 0.1, img.width * 0.82, img.height * 0.78, 0, 0, 128, 144); });
+    const front = texMat(256, 288, (g) => { g.fillStyle = c.skin; g.fillRect(0, 0, 256, 288); if (img) g.drawImage(img, img.width * 0.09, img.height * 0.1, img.width * 0.82, img.height * 0.78, 0, 0, 256, 288); });
     const sideDraw = (flip) => (g, w, h) => { g.fillStyle = c.skin; g.fillRect(0, 0, w, h); g.fillStyle = hair; g.fillRect(0, 0, w, h * 0.32); g.fillRect(flip ? 0 : w * 0.55, 0, w * 0.45, h * 0.55); };
     const back = texMat(64, 72, (g, w, h) => { g.fillStyle = c.skin; g.fillRect(0, 0, w, h); g.fillStyle = hair; g.fillRect(0, 0, w, h * 0.8); }, true);
     headMats[c.id] = [texMat(64, 72, sideDraw(true), true), texMat(64, 72, sideDraw(false), true), new THREE.MeshLambertMaterial({ color: new THREE.Color(hair) }), new THREE.MeshLambertMaterial({ color: new THREE.Color(c.skin) }), front, back];
@@ -346,7 +346,7 @@
   // ---------- taruhan ----------
   // opts: { crew, options: [{label, mult}], onPlace(bet) }  -> buka jendela taruhan untuk orang c
   K.renderWho = function (el, crew, onPick) {
-    el.innerHTML = crew.map((c) => `<button data-id="${c.id}"><img src="faces/${c.id}.png" alt="">${c.name}<small>💰${K.fmt(K.getPts(c.id))}</small></button>`).join("");
+    el.innerHTML = crew.map((c) => `<button data-id="${c.id}"><img src="potret/${c.id}.jpg" alt="">${c.name}<small>💰${K.fmt(K.getPts(c.id))}</small></button>`).join("");
     el.onclick = (e) => { const b = e.target.closest("button"); if (b) { K.sfx.click(); onPick(crew.find((c) => c.id === b.dataset.id)); } };
   };
   K.betModal = function (c, options, onPlace) {
@@ -356,7 +356,7 @@
     const modal = K.$("modal"), card = K.$("modal-card");
     const render = () => {
       const mult = st.pick != null ? options[st.pick].mult : 0;
-      card.innerHTML = `<h3><img src="faces/${c.id}.png" alt="">${c.name} <small style="margin-left:auto">💰 ${K.fmt(pts)}</small></h3>
+      card.innerHTML = `<h3><img src="potret/${c.id}.jpg" alt="">${c.name} <small style="margin-left:auto">💰 ${K.fmt(pts)}</small></h3>
         <div class="lbl">Pilih jagoan</div>
         <div class="seg">${options.map((o, i) => `<button data-pick="${i}" aria-pressed="${st.pick === i}">${o.label} x${o.mult}</button>`).join("")}</div>
         <div class="lbl">Pasang berapa?</div>

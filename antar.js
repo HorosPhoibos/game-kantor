@@ -104,17 +104,17 @@
       const img = new Image();
       img.onload = () => { faceImg[c.id] = img; res(); };
       img.onerror = () => res();
-      img.src = "faces/" + c.id + ".png";
+      img.src = "wajah/" + c.id + ".jpg";
     })));
   }
   function stickerTexture(c) {
     if (faceTex[c.id]) return faceTex[c.id];
-    const W = 256, H = 320, cv = document.createElement("canvas");
+    const W = 512, H = 640, cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
     const oval = (pad) => { g.beginPath(); g.ellipse(W / 2, H / 2, W / 2 - pad, H / 2 - pad, 0, 0, TAU); };
-    oval(2); g.fillStyle = "#1d1530"; g.fill();
-    oval(9); g.fillStyle = "#ffffff"; g.fill();
+    oval(4); g.fillStyle = "#1d1530"; g.fill();
+    oval(36); g.fillStyle = "#ffffff"; g.fill();
     oval(18); g.save(); g.clip();
     g.fillStyle = c.skin; g.fillRect(0, 0, W, H);
     if (faceImg[c.id]) g.drawImage(faceImg[c.id], 0, 0, W, H);
@@ -611,7 +611,7 @@
       const items = o.items.map((k) => ITEMS[k].icon).join("");
       const isT = (o.status === "load" && target === o.place.key) || (o.status === "wait" && target === "depot");
       return `<button class="order ${o.status === "load" ? "loaded" : ""}${o.left < 15 ? " urgent" : ""}${o.fresh ? " new" : ""}${isT ? " target" : ""}" data-id="${o.id}">
-        <img src="faces/${o.client.id}.png" alt=""><span class="o-txt">${o.place.icon} ${o.place.label}<small>${o.client.name} · ${items}</small></span>
+        <img src="potret/${o.client.id}.jpg" alt=""><span class="o-txt">${o.place.icon} ${o.place.label}<small>${o.client.name} · ${items}</small></span>
         <span class="o-st">${st}</span><i class="bar" style="width:${(o.left / o.limit) * 100}%"></i></button>`;
     }).join("");
     S.orders.forEach((o) => (o.fresh = false));
@@ -812,7 +812,7 @@
     const kind = Math.random() < 0.5 ? "kabel" : "tap";
     const m = { order, kind, t: base, T: base, step: 0, done: false, seq: [], taps: 0, need: 8 + order.items.length * 2, after };
     S.mini = m;
-    $("mini-face").src = "faces/" + order.client.id + ".png";
+    $("mini-face").src = "potret/" + order.client.id + ".jpg";
     $("mini-name").textContent = order.client.name + " · " + order.place.label;
     $("mini-say").textContent = pick(["Akhirnya dateng juga! Tolong pasangin ya.", "Wah cepet! Langsung colok aja.", "Udah ditungguin dari tadi nih 😅", "Mantap, pasang di meja itu ya."]);
     const body = $("mini-body");
@@ -923,7 +923,7 @@
   function showFine(c, fine) {
     let el = $("fine");
     if (!el) { el = document.createElement("div"); el.id = "fine"; el.className = "fine"; document.body.appendChild(el); }
-    el.innerHTML = `<img src="faces/${c.id}.png" alt=""><div><b>${c.name} minta ganti rugi!</b><br>Mobilnya penyok. Kamu bayar <b>${money(fine)}</b> 💸</div>`;
+    el.innerHTML = `<img src="potret/${c.id}.jpg" alt=""><div><b>${c.name} minta ganti rugi!</b><br>Mobilnya penyok. Kamu bayar <b>${money(fine)}</b> 💸</div>`;
     el.hidden = false; el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
     clearTimeout(showFine.t); showFine.t = setTimeout(() => { el.hidden = true; }, 2600);
   }
@@ -1069,12 +1069,12 @@
       : '<div class="empty">Belum ada. Jadilah yang pertama!</div>');
   }
   function buildMenus() {
-    $("title-faces").innerHTML = CREW.map((c, i) => `<img src="faces/${c.id}.png" alt="${c.name}" style="animation-delay:${i * 0.12}s">`).join("");
+    $("title-faces").innerHTML = CREW.map((c, i) => `<img src="potret/${c.id}.jpg" alt="${c.name}" style="animation-delay:${i * 0.12}s">`).join("");
     renderBoard($("board-title"));
     const last = store.get("ar_last", {});
     S.driver = CREW.find((c) => c.id === last.d) || CREW[0];
     S.carType = CARS[last.c] ? last.c : "mpv";
-    $("crew-grid").innerHTML = CREW.map((c) => `<button class="crew" data-id="${c.id}" aria-pressed="${c === S.driver}"><img src="faces/${c.id}.png" alt=""><b>${c.name}</b><small>⭐ ${c.skillName}</small></button>`).join("");
+    $("crew-grid").innerHTML = CREW.map((c) => `<button class="crew" data-id="${c.id}" aria-pressed="${c === S.driver}"><img src="potret/${c.id}.jpg" alt=""><b>${c.name}</b><small>⭐ ${c.skillName}</small></button>`).join("");
     $("crew-grid").onclick = (e) => {
       const b = e.target.closest(".crew"); if (!b) return;
       S.driver = CREW.find((c) => c.id === b.dataset.id); sfx.click();
@@ -1125,7 +1125,7 @@
       orders: [], spawnT: 0, boost: 0, kopi: 2, hitCd: 0, bumpCd: 0, brakeT: 0, route: null, s: 0, manual: false, zoneLock: null, catT: 14 });
     clearReact(); setupTraffic();
     spawnOrder(); spawnOrder();
-    $("hud-face").src = "faces/" + S.driver.id + ".png";
+    $("hud-face").src = "potret/" + S.driver.id + ".jpg";
     lastBtn = "";
     setHud(true); renderOrders(); renderCargo(); renderKopi(); renderNext();
     say("Pencet tombol kuning di bawah ya, Bos! 👇");
@@ -1139,7 +1139,7 @@
     const list = store.get("ar_scores", []);
     list.push({ name: S.driver.name, score: sc, car: CARS[S.carType].name, at: Date.now() });
     list.sort((a, b) => b.score - a.score); store.set("ar_scores", list.slice(0, 20));
-    $("r-face").src = "faces/" + S.driver.id + ".png";
+    $("r-face").src = "potret/" + S.driver.id + ".jpg";
     $("r-score").textContent = money(sc);
     const rank = sc >= 1600 ? "👑 Raja Antar Se-Kota" : sc >= 1000 ? "🏅 Kurir Andalan Bos" : sc >= 500 ? "🙂 Kurir Lumayan" : "🐢 Kurir Magang";
     $("r-rank").textContent = S.driver.name + " — " + rank;
