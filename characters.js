@@ -87,3 +87,38 @@ window.RING = {
   ali:    { sig: "weapon", obj: "printer",   name: "Printer Habis Diservis" },
   topik:  { sig: "hack",   obj: "laptop",    name: "Hack Sistem Lawan" },
 };
+
+// ============================================================
+//  RING KANTOR — GAYA BERTARUNG tiap orang (boleh diganti sesukanya)
+//  st:    tenaga, kecepatan, dagu kuat, stamina (1-10)
+//  tahan: pengali sakit yang diterima (0.5 = cuma kena separuh -> "badak")
+//  dmg:   pengali tenaga pukulan/tendangan
+//  jurus: bobot jurus. Pilihan: jab cross hook upper body kick spin
+//         knee (lutut), elbow (sikut), sweep (sapu kaki), high (tendangan tinggi),
+//         chain (pukulan beruntun Wing Chun), palm (dorongan telapak)
+//  combo: peluang langsung sambung jurus berikutnya
+//  grab:  pengali seberapa sering memegang/membanting lawan
+//  banting: bobot bantingan: slam, suplex, throw (putar lempar), kunci (kuncian jiu-jitsu)
+//  elak/tangkis: tambahan peluang menghindar/menangkis
+//  balik: kalau berhasil menghindar, langsung "palm" (dorong balik) atau "throw" (banting balik)
+//  ngawur: kekuatan acak (Monang): kadang pelan banget, kadang telak banget
+// ============================================================
+window.GAYA = {
+  josh:   { gaya: "Jeet Kune Do", kuat: "Serba bisa, cepat, combo panjang", lemah: "Tidak ada yang jelek", st: [9, 9, 8, 8], tahan: 0.9, dmg: 1.05, combo: 0.35, jurus: { jab: 3, cross: 3, hook: 2, high: 2, kick: 2, spin: 1.2, sweep: 1 }, banting: { slam: 2, throw: 2 } },
+  dani:   { gaya: "Gulat Tukang Bangunan", kuat: "Bantingan & suplex keras", lemah: "Lambat", st: [9, 5, 9, 8], tahan: 0.8, dmg: 1.1, grab: 2.6, jurus: { hook: 2, body: 3, upper: 2, palm: 1 }, banting: { suplex: 5, slam: 4, throw: 1 } },
+  wawan:  { gaya: "Tenaga Dalam Kebal", kuat: "Daya tahan badak", lemah: "Pukulannya lemah, lambat", st: [5, 4, 10, 9], tahan: 0.5, dmg: 0.7, jurus: { jab: 3, cross: 2, body: 2, palm: 2 }, banting: { slam: 1 } },
+  irul:   { gaya: "Petarung Jalanan", kuat: "Pukulan berat, sikut", lemah: "Gampang kena balik", st: [9, 6, 6, 6], tahan: 1.1, dmg: 1.22, combo: 0.2, jurus: { hook: 4, upper: 3, elbow: 3, cross: 2, kick: 0.6 }, banting: { slam: 3, throw: 2 }, tangkis: -0.06 },
+  fajar:  { gaya: "Tendangan ala Barca", kuat: "Tendangan bertubi-tubi", lemah: "Tangan jarang dipakai", st: [7, 8, 6, 8], dmg: 1.05, jurus: { kick: 4, high: 3, spin: 2.5, sweep: 1.5, jab: 1 } },
+  ardi:   { gaya: "Taekwondo Pesepeda", kuat: "Kaki kuat, stamina tak habis", lemah: "Dagu rapuh", st: [6, 7, 5, 10], jurus: { kick: 3, high: 3.5, spin: 2, jab: 1.5 }, combo: 0.25 },
+  sidik:  { gaya: "Pencak Silat", kuat: "Sapuan kaki & lincah menghindar", lemah: "Tenaga sedang", st: [6, 8, 6, 7], jurus: { sweep: 3.5, palm: 2, kick: 2, jab: 2, elbow: 1 }, elak: 0.08 },
+  sharil: { gaya: "Sumo Mobil Box", kuat: "Badan besar, dorongan telapak", lemah: "Paling lambat", st: [8, 3, 8, 7], tahan: 0.7, dmg: 1.05, grab: 1.6, jurus: { palm: 6, body: 2, hook: 1 }, banting: { slam: 4, throw: 2 } },
+  lana:   { gaya: "Wing Chun", kuat: "Pukulan beruntun super cepat", lemah: "Pukulannya ringan", st: [5, 10, 6, 8], dmg: 1, combo: 0.8, jurus: { chain: 7, palm: 1.5, kick: 0.8 }, tangkis: 0.1 },
+  topik:  { gaya: "Jiu-Jitsu", kuat: "Kuncian sampai lawan lemas", lemah: "Pukulan biasa saja", st: [7, 8, 7, 8], tahan: 0.85, grab: 3.4, jurus: { jab: 3, body: 2, kick: 1 }, banting: { kunci: 7, throw: 1 } },
+  anang:  { gaya: "Muay Thai", kuat: "Lutut & sikut mematikan", lemah: "Boros tenaga", st: [8, 7, 7, 7], dmg: 1.12, jurus: { knee: 4, elbow: 3, kick: 2.5, jab: 1, hook: 1 }, combo: 0.25 },
+  ali:    { gaya: "Tinju", kuat: "Jab cepat, tangkisan rapat", lemah: "Tidak pernah menendang", st: [7, 8, 7, 6], combo: 0.4, jurus: { jab: 5, cross: 4, hook: 3, upper: 2, body: 2 }, tangkis: 0.12 },
+  heriw:  { gaya: "Karate Warung", kuat: "Pukulan lurus & tendangan depan", lemah: "Kaku", st: [6, 6, 6, 6], dmg: 0.95, jurus: { cross: 4, kick: 3, palm: 2, high: 1 } },
+  hery:   { gaya: "Aikido", kuat: "Banting balik serangan lawan", lemah: "Jarang menyerang duluan", st: [7, 7, 8, 7], tahan: 0.85, elak: 0.22, balik: "throw", grab: 1.6, jurus: { palm: 3, jab: 1 }, banting: { throw: 4, slam: 2 }, rate: 0.8 },
+  paktas: { gaya: "Tai Chi", kuat: "Tenang, mendorong balik", lemah: "Paling lambat bergerak", st: [6, 3, 9, 6], tahan: 0.65, elak: 0.14, balik: "palm", jurus: { palm: 6, sweep: 1 }, rate: 0.75 },
+  monang: { gaya: "Gaya Ngawur", kuat: "Kadang telak banget", lemah: "Tidak bisa ditebak, termasuk oleh dia sendiri", st: [8, 5, 6, 6], ngawur: 1, jurus: { hook: 2, spin: 2, upper: 2, high: 1.5, chain: 1, sweep: 1, elbow: 1 } },
+  pakrt:  { gaya: "Judo Ronda", kuat: "Lemparan & bantingan", lemah: "Lambat kalau jaraknya jauh", st: [7, 5, 8, 6], tahan: 0.9, grab: 2.2, jurus: { jab: 2, cross: 2, palm: 1 }, banting: { throw: 4, slam: 3, suplex: 1 } },
+};

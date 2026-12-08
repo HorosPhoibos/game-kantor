@@ -10,7 +10,7 @@
   if (!window.THREE) { err("Three.js gagal dimuat. Cek internet lalu refresh."); return; }
   if (!window.KA || !window.Real || !window.KA_MODELS) { err("Ada file game yang gagal dimuat. Refresh halaman ini ya."); return; }
   let CREW = window.CREW || [];
-  const RINGSIG = window.RING || {};
+  const RINGSIG = window.RING || {}, GAYA = window.GAYA || {}, NOGY = {};
 
   // ================= util =================
   const TAU = Math.PI * 2;
@@ -115,7 +115,8 @@
     let h = 2166136261;
     for (const ch of c.id + "ring") { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
     const r = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return 4 + (Math.abs(h) % 6); };
-    const s = { power: r(), speed: r(), chin: r(), stamina: r() };
+    const s = { power: r(), speed: r(), chin: r(), stamina: r() }, G = GAYA[c.id];
+    if (G && G.st) { [s.power, s.speed, s.chin, s.stamina] = G.st; s.rating = s.power + s.speed + s.chin + s.stamina; return s; }
     if (c.id === "josh") Object.assign(s, { power: 9, speed: 9, chin: 8, stamina: 8 });
     if (c.id === "dani") Object.assign(s, { power: 9, speed: 7, chin: 9, stamina: 8 });   // tukang paling jago
     if (c.id === "wawan") Object.assign(s, { chin: 9 });                                  // kebal
@@ -140,6 +141,14 @@
     kick:  { wind: 0.24, act: 0.12, rec: 0.34, dmg: 7, cost: 6, range: 2.5, target: "body", leg: 1, name: "tendangan", sdmg: 5, push: 0.5 },
     spin:  { wind: 0.32, act: 0.13, rec: 0.42, dmg: 11, cost: 8, range: 2.4, target: "head", leg: 1, name: "tendangan putar", arc: 1 },
     body:  { wind: 0.22, act: 0.1,  rec: 0.3,  dmg: 4, cost: 4, range: 2.0, target: "body", arm: 1, name: "pukulan badan", sdmg: 9 },
+    // jurus gaya bertarung
+    knee:  { wind: 0.2,  act: 0.1,  rec: 0.3,  dmg: 8, cost: 6, range: 1.7, target: "body", leg: 1, knee: 1, name: "lutut", sdmg: 10 },
+    elbow: { wind: 0.16, act: 0.08, rec: 0.26, dmg: 8, cost: 5, range: 1.6, target: "head", arm: 0, elbow: 1, arc: 1, name: "sikut" },
+    sweep: { wind: 0.24, act: 0.12, rec: 0.36, dmg: 5, cost: 6, range: 2.3, target: "body", leg: 1, low: 1, arc: 1, name: "sapuan kaki", sdmg: 4 },
+    high:  { wind: 0.3,  act: 0.12, rec: 0.4,  dmg: 11, cost: 8, range: 2.6, target: "head", leg: 1, high: 1, name: "tendangan tinggi", push: 0.4 },
+    chain: { wind: 0.05, act: 0.05, rec: 0.07, dmg: 3, cost: 1.5, range: 2.2, target: "head", arm: 0, chain: 1, name: "pukulan beruntun" },
+    chainR: { wind: 0.05, act: 0.05, rec: 0.07, dmg: 3, cost: 1.5, range: 2.2, target: "head", arm: 1, chain: 1, name: "pukulan beruntun" },
+    palm:  { wind: 0.2,  act: 0.1,  rec: 0.3,  dmg: 5, cost: 4, range: 2.3, target: "body", arm: 1, palm: 1, name: "dorongan telapak", sdmg: 6, push: 1.3 },
   };
   const TEAM = [0x3a7bff, 0xff4a5a, 0x22c27a, 0xffcf3f, 0xa45cff, 0xff9f1c, 0x2ad1d1, 0xff6fb5];
   const PROPS = {
@@ -452,7 +461,7 @@
     const lump = new THREE.Mesh(Real.paint(new THREE.SphereGeometry(0.12, 16, 12), 0xd8584a, { t: 6, r: 0.4 }), Real.SOLID); lump.position.set(0.2, 0.46, 0.22); lump.visible = false; lump.castShadow = true;
     const tape = grp(B(0.26, 0.07, 0.02, 0xe8c9a0, 0, 0, 0, { t: 1, b: 0.01 }), B(0.08, 0.072, 0.024, 0xf6e7cf, 0, 0, 0, { t: 1, b: 0.01 })); tape.position.set(-0.27, -0.1, 0.415); tape.rotation.set(0, -0.55, 0.5); tape.visible = false; m.head.add(lump, tape);
     return {
-      c, st: stt, i, color, m, tag, stars, lump, tape, sig: sigOf(c), sigCharge: rand(0, 30), x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, hp: 100, sta: 100, plan: "auto",
+      c, st: stt, i, color, m, tag, stars, lump, tape, sig: sigOf(c), gy: GAYA[c.id] || {}, combo: 0, sigCharge: rand(0, 30), x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, hp: 100, sta: 100, plan: "auto",
       state: "free", t: 0, act: null, think: rand(0.3, 0.8), react: 0, reactKind: "", target: null, prop: null, grab: null, spot: null, stunT: 0,
       kdRound: 0, kdTotal: 0, landed: 0, thrown: 0, roundDmg: 0, roundLand: 0, downT: 0, count: 0, counting: false, circle: rand(-1, 1), elimT: 0, gone: false, airDmg: 0, by: null,
       lx: 0, lz: 0, vf: 0, vs: 0, ph: 0, human: false, guard: false, guardT: 9, chain: 0, chainT: 9, mash: 0, hurt: 0, hpV: 100, pm: new THREE.Matrix4(),
@@ -488,6 +497,12 @@
     "pukulan badan": ["{a} hajar perut {b}.", "Pukulan badan dari {a}, {b} meringis."],
     tendangan: ["{a} tendang perut {b}, mundur jauh!", "Tendangan lurus {a}! {b} terdorong!"],
     "tendangan putar": ["TENDANGAN PUTAR {a}! Kepala {b} muter!", "{a} sapu kepala {b} pakai kaki!"],
+    lutut: ["{a} pegang kepala {b}, lalu LUTUT ke perut! Muay Thai!", "Lutut {a} masuk ke ulu hati {b}!"],
+    sikut: ["SIKUT {a} mendarat di pelipis {b}!", "{a} masuk dekat, lalu sikut! Ngeri!"],
+    "sapuan kaki": ["{a} sapu kaki {b}! Silat!", "Kaki {b} disapu {a}, goyang!"],
+    "tendangan tinggi": ["TENDANGAN TINGGI {a}! Kena kepala {b}!", "{a} angkat kaki setinggi kepala, PLAK!"],
+    "pukulan beruntun": ["{a} pukul beruntun, cepat banget!", "Tak-tak-tak! Tangan {a} tidak berhenti."],
+    "dorongan telapak": ["{a} dorong {b} pakai telapak, terpental!", "Telapak {a} mendorong {b} jauh!"],
     block: ["{b} tangkis dengan rapi.", "Pertahanan {b} rapat."],
     dodge: ["{b} menghindar, lincah juga!", "Meleset! {b} geser kepala."],
     counter: ["Serangan balik {b}!", "{b} langsung balas!"],
@@ -534,6 +549,7 @@
   function damage(o, dmg, by, opt = {}) {
     if (!isUp(o) || o.state === "swim") return;
     if (!ffa() && opt.big) dmg *= 0.55;
+    dmg *= (o.gy || NOGY).tahan || 1;
     if (by && by.c.id === "irul" && ffa()) dmg *= 1.25;
     if (o.kebalT > 0 || o.c.id === "wawan" && Math.random() < 0.18) { dmg *= o.kebalT > 0 ? 0.1 : 0.3; popText(o.x, A.fy + 4.6, o.z, "KEBAL!", "#ffd84a", 2); if (o.kebalT <= 0 && S.gt - (o.kbT || -9) > 6) { o.kbT = S.gt; feed(`${o.c.name} kebal! Jarum suntik saja tidak tembus, apalagi ini.`, true); } }
     if (S.me) { if (o.human) dmg *= [0.5, 0.72, 0.95][S.level]; else if (by === S.me) dmg *= [1.15, 0.95, 0.85][S.level]; }
@@ -600,6 +616,12 @@
     if (o && o.sta < 35) return "serang";
     return f.st.speed >= 7 ? "balas" : "auto";
   };
+  // jurus sesuai gaya orangnya (yang jarak dekat saja kalau 'dekat')
+  function styleMove(f, def, dekat) {
+    const j = (f.gy || NOGY).jurus; if (!j) return pick(def);
+    const w = {}; for (const k in j) if (MOVES[k] && (!dekat || MOVES[k].wind <= 0.24)) w[k] = j[k];
+    return Object.keys(w).length ? wpick(w) : pick(def);
+  }
   function startPunch(f, k) {
     const mv = MOVES[k], slow = f.sta < 30 ? 1.35 : 1;
     f.act = { k, mv, t: 0, wind: mv.wind * slow * (1.25 - f.st.speed * 0.04) * (f.human ? 0.8 : S.me ? [1.5, 1.25, 1.05][S.level] : 1), resolved: false };
@@ -638,24 +660,34 @@
       if (Math.hypot(s.x - f.x, s.z - f.z) < 7 && Math.hypot(s.x - o.x, s.z - o.z) < 7) { f.state = "climbTo"; f.spot = s; f.t = 0; return; }
     }
     if (d > 2.6 || f.sta < 8) return;
-    if (d < 1.8 && canBeHit(o) && f.sta > 20 && Math.random() < (ffa() ? 0.32 : 0.22)) {
+    const gy = f.gy || NOGY;
+    if (d < 1.8 && canBeHit(o) && f.sta > 20 && Math.random() < (ffa() ? 0.32 : 0.22) * (gy.grab || 1)) {
       const ok = Math.random() < clamp(0.5 + (f.st.power - o.st.speed) * 0.05 + (o.sta < 30 ? 0.15 : 0) - (o.human && o.guard ? 0.1 : 0), 0.2, 0.85);
       if (ok) { startGrab(f, o); return; }
       feed(`${o.c.name} lepas dari pegangan ${f.c.name}!`); return;
     }
-    if (Math.random() > P.rate) return;
-    const w = { jab: 4, cross: 3, hook: 2, upper: 1, body: 2, kick: 1.6, spin: 0.9 };
-    if (plan === "serang") { w.hook = 3.5; w.upper = 2; w.spin = 1.6; }
-    if (plan === "badan") { w.body = 7; w.hook = 1; w.kick = 3; }
-    if (plan === "balas") { w.cross = 5; w.jab = 2; }
-    if (d > 2.0) { w.hook = 0.3; w.upper = 0; w.kick = 3; }
-    if (d < 1.6) { w.jab = 1; w.upper += 2; w.body += 1; w.kick = 0.3; }
-    startPunch(f, wpick(w));
+    if (Math.random() > P.rate * (gy.rate || 1)) return;
+    const w = Object.assign({ jab: 4, cross: 3, hook: 2, upper: 1, body: 2, kick: 1.6, spin: 0.9 }, gy.jurus ? Object.fromEntries(["jab", "cross", "hook", "upper", "body", "kick", "spin"].map((k) => [k, 0])) : {}, gy.jurus || {});
+    if (!gy.jurus) {
+      if (plan === "serang") { w.hook = 3.5; w.upper = 2; w.spin = 1.6; }
+      if (plan === "badan") { w.body = 7; w.hook = 1; w.kick = 3; }
+      if (plan === "balas") { w.cross = 5; w.jab = 2; }
+    } else { // gaya sendiri tetap dipakai, rencana pojok cuma menggeser sedikit
+      const mul = { serang: { hook: 1.6, upper: 1.6, spin: 1.5, high: 1.4, elbow: 1.4 }, badan: { body: 2.5, kick: 1.6, knee: 1.8, palm: 1.3 }, balas: { cross: 1.6, jab: 1.4, chain: 1.3, palm: 1.4 } }[plan] || {};
+      for (const k in mul) if (w[k]) w[k] *= mul[k];
+    }
+    const sc = (k, m) => { if (w[k]) w[k] *= m; };
+    if (d > 2.0) { sc("hook", 0.15); sc("upper", 0); sc("elbow", 0); sc("knee", 0); sc("kick", 1.8); sc("high", 1.4); sc("palm", 1.3); }
+    if (d < 1.6) { sc("jab", 0.4); sc("upper", 2); sc("body", 1.5); sc("knee", 1.6); sc("elbow", 1.5); sc("kick", 0.2); sc("high", 0.3); sc("spin", 0.4); }
+    if (!Object.values(w).some((v) => v > 0)) w.jab = 1;
+    f.combo = 0; startPunch(f, wpick(w));
   }
   function startGrab(f, o) {
     dropProp(o); dropProp(f);
     const nearEdge = Math.max(Math.abs(o.x), Math.abs(o.z)) > A.half - 2, canOut = A.edge === "water" || (ffa() && A.edge === "ropes");
-    const kind = wpick({ slam: 3, suplex: 2.6, throw: canOut && nearEdge ? 6 : 2.4 });
+    const bw = Object.assign({}, (f.gy || NOGY).banting || { slam: 3, suplex: 2.6, throw: 2.4 }); if (canOut && nearEdge) bw.throw = (bw.throw || 0) + 4;
+    const kind = wpick(bw);
+    if (kind === "kunci") { f.state = "grab"; f.t = 0; f.grab = { o, kind: "choke", kunci: true, done: false, coil: null, tick: 0, hit: [] }; o.state = "grabbed"; o.act = null; o.by = f; f.sta = Math.max(0, f.sta - 8); Real.ragOn(o.m); sfx.cengkeram(); return; }
     f.state = "grab"; f.t = 0; f.grab = { o, kind, done: false, a0: f.a, hit: [] };
     o.state = "grabbed"; o.act = null; o.by = f; f.sta = Math.max(0, f.sta - 10); Real.ragOn(o.m); sfx.cengkeram();
   }
@@ -742,6 +774,8 @@
     const oplan = planOf(o), busy = o.state !== "free", dir = dirTo(f, o);
     let dodge = busy ? 0 : 0.04 + o.st.speed * 0.022 + (oplan === "balas" ? 0.08 : 0), block = busy ? 0 : 0.14 + (oplan === "bertahan" ? 0.28 : 0) + (o.sta > 50 ? 0.05 : 0);
     if (mv.target === "body") block *= 0.5;
+    if (!busy) { dodge += (o.gy || NOGY).elak || 0; block = Math.max(0, block + ((o.gy || NOGY).tangkis || 0)); }
+    if (mv.low) { dodge *= 0.6; block *= 0.3; }
     if (ffa()) { dodge *= 0.7; block *= 0.6; }
     if (f.human) { dodge *= [0.35, 0.85, 1.15][S.level]; block *= [0.45, 0.95, 1.3][S.level]; }
     if (o.human) {
@@ -754,7 +788,8 @@
     if (r < dodge) {
       o.react = 0.3; o.reactKind = "dodge"; o.dodgeS = Math.random() < 0.5 ? -1 : 1; sfx.whiff();
       if (S.gt - S.lastFeed > 2.5 && Math.random() < 0.4) feed(say("dodge", f, o));
-      if (oplan === "balas" && Math.random() < 0.6 && o.state === "free" && o.sta > 10) { o.target = f; startPunch(o, Math.random() < 0.6 ? "cross" : "hook"); if (Math.random() < 0.5) feed(say("counter", f, o)); }
+      if ((o.gy || NOGY).balik && !o.human && o.state === "free" && o.sta > 10 && Math.random() < 0.7) { o.target = f; if ((o.gy || NOGY).balik === "throw" && dist(f, o) < 2.2 && f.state !== "grabbed") { feed(pick([`${o.c.name} pakai tenaga ${f.c.name} sendiri buat membanting balik! Aikido!`, `${o.c.name} belokkan serangan ${f.c.name}, lalu LEMPAR!`]), true); f.act = null; startGrab(o, f); } else { o.combo = 0; startPunch(o, "palm"); if (Math.random() < 0.5) feed(`${o.c.name} geser pelan... lalu dorong balik. Tai Chi!`); } return; }
+      if (oplan === "balas" && Math.random() < 0.6 && o.state === "free" && o.sta > 10) { o.target = f; o.combo = 0; startPunch(o, styleMove(o, ["cross", "hook"])); if (Math.random() < 0.5) feed(say("counter", f, o)); }
       return;
     }
     if (r < dodge + block) {
@@ -763,6 +798,7 @@
     }
     let dmg = 0.7 * mv.dmg * (0.7 + f.st.power * 0.06) * (f.sta < 30 ? 0.7 : 1) * (1.15 - o.st.chin * 0.03) * rand(0.85, 1.15);
     if (busy) dmg *= 1.25;
+    dmg *= (f.gy || NOGY).dmg || 1; if ((f.gy || NOGY).ngawur) { const k = Math.random(); dmg *= k < 0.3 ? 0.35 : k > 0.85 ? 2 : 1; if (k > 0.85 && S.gt - S.lastFeed > 1.5) feed(`${f.c.name} asal pukul... eh KENA TELAK! 😳`, true); }
     if (mv.target === "body") { o.sta = Math.max(0, o.sta - mv.sdmg); dmg *= 0.6; }
     f.act.hit = true; o.react = 0.3; o.reactKind = mv.target === "body" ? "body" : "head";
     const push = 0.22 + dmg * 0.03 + (mv.push || 0); o.x += dir.x * push; o.z += dir.z * push;
@@ -771,9 +807,10 @@
     bits.put("darah", P.x, P.y, P.z, 0, {}); bits.put("konfeti", P.x, P.y, P.z, big ? 7 : 3, { color: ["#ffffff", "#ffe9a8"], speed: 2.4, size: 0.5, life: 0.35 });
     if (big) { sfx.heavy(); S.hype = Math.max(S.hype, 0.5); popText(o.x + rand(-0.4, 0.4), A.fy + 4.4, o.z, pick(["BAK!", "DUG!", "PLAK!", "JEDER!"]), "#ffcf3f"); } else sfx.jab();
     if (big || S.gt - S.lastFeed > 2.2) feed(say(mv.name, f, o), big);
-    const rob = isUp(o) && big && (mv.arc || mv.up || mv.push) && Math.random() < (f.human ? (f.act.fin ? 0.75 : 0.2) : 0.17);
+    const rob = isUp(o) && (mv.low ? o.state !== "grabbed" && Math.random() < 0.5 : big && (mv.arc || mv.up || mv.push) && Math.random() < (f.human ? (f.act.fin ? 0.75 : 0.2) : 0.17));
     damage(o, dmg, f, { dir });
-    if (rob && isUp(o) && o.state !== "down") { fall(o, dir, 3 + dmg * 0.18, mv.up ? 4.4 : 2, { head: 3.5 }); down(o, 0.9); sfx.slam(); if (f.human) cine(o.x, o.z, "ROBOH!", f); }
+    if (rob && isUp(o) && o.state !== "down" && mv.low) { fall(o, dir, 1.2, 2.6, { head: -4 }); down(o, 0.8); popText(o.x, A.fy + 4.2, o.z, "DISAPU!", "#ffcf3f", 2); }
+    else if (rob && isUp(o) && o.state !== "down") { fall(o, dir, 3 + dmg * 0.18, mv.up ? 4.4 : 2, { head: 3.5 }); down(o, 0.9); sfx.slam(); if (f.human) cine(o.x, o.z, "ROBOH!", f); }
     else if (!ffa() && isUp(o) && o.state !== "down" && mv.target === "head" && dmg >= 5 && o.hp < 22 && Math.random() < 0.18 * (dmg / 5)) knockdown(o, f, dir);
   }
 
@@ -831,7 +868,10 @@
         const a = f.act; if (!a) { f.state = "free"; break; } a.t += dt;
         if (f.target) walkToward(f, f.target.x, f.target.z, 1.6, speedOf(f) * (f.human ? 0.9 : 0.3), dt, false);
         if (!a.resolved && a.t >= a.wind) { a.resolved = true; resolve(f); }
-        if (f.state === "punch" && a.t >= a.wind + a.mv.act + a.mv.rec * (f.human && inp.q ? 0.45 : 1)) { f.state = "free"; f.act = null; }
+        if (f.state === "punch" && a.t >= a.wind + a.mv.act + a.mv.rec * (f.human && inp.q ? 0.45 : 1)) {
+          f.state = "free"; f.act = null; const o2 = f.target, cb = (f.gy || NOGY).combo || 0, maxC = a.mv.chain ? 6 : 3;
+          if (!f.human && cb && o2 && canBeHit(o2) && f.sta > 15 && f.combo < maxC && dist(f, o2) < 2.3 && Math.random() < cb) { f.combo++; const nx = a.mv.chain ? (a.k === "chain" ? "chainR" : "chain") : styleMove(f, ["jab", "cross"], true); startPunch(f, nx); if (f.combo === 3 && S.gt - S.lastFeed > 1.5) feed(a.mv.chain ? `${f.c.name} pukulan beruntun Wing Chun! Tak-tak-tak-tak! 👊👊👊` : `Combo ${f.c.name}! ${f.combo + 1} pukulan masuk beruntun!`, true); }
+        }
         break;
       }
       case "stun": f.stunAcc = (f.stunAcc || 0) + dt; if (f.stunAcc > 3.2) f.stunT = Math.min(f.stunT, 0.15); f.stunT -= dt; if (f.stunT <= 0) { f.state = "free"; f.think = 0.3; f.stunAcc = 0; f.stunImm = 1.2; } break;
@@ -978,9 +1018,9 @@
       if (t >= 0.85) { feed(say("suplex", f, o), true); landed(f, o, 15, "SUPLEX!", dirL(f, 0, 0, -1)); Real.ragOn(f.m, new V3(0, -1, 0)); f.state = "down"; f.downT = 0.45; }
     } else if (G.kind === "choke") {
       const c = loc(f, 0, 0, 0.95); o.x = lerp(o.x, c.x, Math.min(1, dt * 12)); o.z = lerp(o.z, c.z, Math.min(1, dt * 12)); o.a = f.a + Math.PI; G.tick += dt;
-      if (G.tick >= 0.3) { G.tick = 0; damage(o, 2.6, f, {}); Real.jolt(o.m, dirL(f, rand(-1, 1), 0, 0.5), 0.5); }
-      if (t > 0.05 && !G.said) { G.said = true; cine(o.x, o.z, "DILILIT!", f, 2.2); feed(`${f.c.name} lilit leher ${o.c.name} pakai ${f.sig.obj === "mouse" ? "kabel mouse" : "kabel LAN"}! 😵`, true); }
-      if (f.state === "grab" && f.grab && t >= 1.8) { G.coil.forEach((m) => world.remove(m)); G.coil = null; const d = dirL(f, 0, 0, 1); f.grab = null; o.state = "down"; o.downT = 0.8; fall(o, d, 2.2, 0.5); f.state = "free"; f.think = 0.4; }
+      if (G.tick >= 0.3) { G.tick = 0; damage(o, G.kunci ? 4 : 2.6, f, {}); Real.jolt(o.m, dirL(f, rand(-1, 1), 0, 0.5), 0.5); }
+      if (t > 0.05 && !G.said) { G.said = true; if (G.kunci) { cine(o.x, o.z, "KUNCI!", f, 2.2); feed(pick([`${f.c.name} kunci leher ${o.c.name} dari belakang, jiu-jitsu! 😵`, `KUNCIAN ${f.c.name.toUpperCase()}! ${o.c.name} tepuk-tepuk minta ampun!`]), true); } else { cine(o.x, o.z, "DILILIT!", f, 2.2); feed(`${f.c.name} lilit leher ${o.c.name} pakai ${f.sig.obj === "mouse" ? "kabel mouse" : "kabel LAN"}! 😵`, true); } }
+      if (f.state === "grab" && f.grab && t >= (G.kunci ? 2.2 : 1.8)) { if (G.coil) G.coil.forEach((m) => world.remove(m)); G.coil = null; if (G.kunci) o.sta = Math.max(0, o.sta - 30); const d = dirL(f, 0, 0, 1); f.grab = null; o.state = "down"; o.downT = 0.8; fall(o, d, 2.2, 0.5); f.state = "free"; f.think = 0.4; }
     } else { // putar lalu lempar
       if (G.end == null) { const lim = A.half, e = A.edge === "water" || ffa() && A.edge === "ropes" ? (Math.abs(f.x) > Math.abs(f.z) ? Math.atan2(Math.sign(f.x), 0) : Math.atan2(0, Math.sign(f.z) || 1)) : Math.atan2(-f.x + rand(-2, 2), -f.z + rand(-2, 2)); G.a0 = f.a; G.end = TAU * 2 + ((wrapA(e - f.a) + TAU) % TAU); }
       const k = clamp((t - 0.35) / 1.05, 0, 1); f.a = G.a0 + G.end * k * k; const sp = k, r = lerp(0.95, 1.75, ease(t / 0.8)), y = lerp(0.9, 1.75, ease(t / 0.6));
@@ -1276,9 +1316,15 @@
         else if (mv2.up) { q[hx] = lerp(q[hx], vx, ext); q[hy] = lerp(q[hy] - 0.85 * cock, vy - 0.22 + 0.5 * ext, ext); q[hz] = lerp(q[hz], vz + 0.2, ext); q.py += 0.2 * ext; q.cp -= 0.25 * ext; }
         else { q[hx] = lerp(q[hx] + sd * 0.1 * cock, vx, ext); q[hy] = lerp(q[hy] - 0.1 * cock, vy, ext); q[hz] = lerp(q[hz] - 0.3 * cock, vz, ext); if (mv2.target === "body") { q.py -= 0.25 * Math.max(cock, ext); q.cp += 0.15; } }
         q[(mv2.arm ? "f1" : "f0") + "z"] += 0.12 * ext; q[mv2.arm ? "t1" : "t0"] = 0.4 * ext;
+        if (mv2.elbow) { q.elb = lerp(-0.75, -1.9, Math.max(cock, ext)); q[hz] -= 0.38 * ext; q[hy] += 0.1 * ext; q.pz += 0.15 * ext; }
+        if (mv2.chain) { q.pz = 0.1 + lun * 0.6; q.cy *= 0.25; q.pyw *= 0.25; q.elb = lerp(-0.75, -0.15, ext); }
+        if (mv2.palm) { q.pz = Math.min(0.35, lun) * ext; q.py -= 0.08 * ext; q.elb = lerp(-0.75, 0.1, ext); }
       } else {
         const F = "f" + mv2.leg, K2 = cock || ext; q[F + "y"] = lerp(0.55 * cock, mv2.arc ? 1.95 : 1.45, ext); q[F + "x"] = mv2.arc ? lerp(sd * 0.55 * cock, L3[0] + sd * 0.1, ext) : lerp(sd * 0.15, 0, ext); q[F + "z"] = lerp(0.1 + 0.15 * cock, Math.min(dd - 0.42, 1.5), ext); q["t" + mv2.leg] = mv2.arc ? 0.3 : -1.1 * K2; q["e" + mv2.leg] = mv2.arc ? 1.4 : 0.2;
         q.pp = mv2.arc ? -0.1 : -0.42 * ext; q.pr = mv2.arc ? sd * 0.75 * ext + sd * 0.2 * cock : 0; q.pyw = mv2.arc ? -sd * 0.5 * cock + sd * 0.9 * ext : sd * 0.25 * ext; q.cy = -q.pyw * 0.4; q.cr = -q.pr * 0.45; q.cp = 0.15; q.pz = lun * 0.5 * ext; q["f" + (1 - mv2.leg) + "x"] *= 0.3; q["f" + (1 - mv2.leg) + "z"] = 0; q.h0x = -0.5; q.h1x = 0.5; q.h0y = 2.3; q.h1y = 2.3; q["h" + mv2.leg + "z"] = 0.1; q.hr = -q.pr * 0.5;
+        if (mv2.high) { q[F + "y"] = lerp(0.6 * cock, 2.6, ext); q[F + "x"] = lerp(sd * 0.15, L3[0] * 0.5, ext); q[F + "z"] = lerp(0.1 + 0.15 * cock, Math.min(dd - 0.35, 1.6), ext); q["t" + mv2.leg] = -1.3 * K2; q.pp = -0.75 * ext; q.cp = 0.05; q.py -= 0.08 * ext; }
+        else if (mv2.knee) { q[F + "y"] = lerp(0.35 * cock, 0.85, ext); q[F + "x"] = sd * 0.1; q[F + "z"] = lerp(0.05, 0.12, ext); q["t" + mv2.leg] = -1.5 * K2; q["e" + mv2.leg] = 0.2; q.pz = 0.15 + lun * 0.8 * ext; q.pp = -0.2 * ext; q.pr = 0; q.pyw = 0; q.cy = 0; q.cr = 0; q.cp = 0.25 * K2; q.h0x = -0.22; q.h1x = 0.22; q.h0y = q.h1y = lerp(2.5, 3.0, K2); q.h0z = q.h1z = lerp(0.6, 0.95, K2); q.hr = 0; }
+        else if (mv2.low) { q[F + "y"] = lerp(0.05, 0.2, ext); q[F + "x"] = lerp(sd * 0.7 * cock, L3[0] * 0.6 - sd * 0.2, ext); q[F + "z"] = lerp(-0.1, Math.min(dd - 0.4, 1.35), ext); q.py -= 0.6 * K2; q.pp = 0.15; q.pr = sd * 0.2 * ext; q.cp = 0.3 * K2; q["f" + (1 - mv2.leg) + "z"] = -0.15; q.h0y = q.h1y = 1.5; q.h0x = -0.6; q.h1x = 0.6; q.h0z = q.h1z = 0.35; }
       }
     } else if (st2 === "lob" && f.sig && f.sig.kick) { const k = f.t < 0.42 ? back(f.t / 0.42) : 1 - back((f.t - 0.5) / 0.3), hit = f.t >= 0.42 && f.t < 0.6 ? snap((f.t - 0.42) / 0.08) : 0; q.cy = q.pyw = 0; q.f1y = lerp(0.35 * k, 1.1, hit); q.f1z = lerp(-0.7 * k, 1.0, hit); q.f1x = 0.18; q.t1 = hit ? -0.9 : 0.4; q.f0z = 0.1; q.f0x = -0.15; q.pp = -0.1 - 0.25 * hit; q.cp = 0.2 * k; q.h0x = -0.7; q.h1x = 0.6; q.h0y = q.h1y = 2.4; q.h0z = q.h1z = 0.1; q.hp = 0.4 * k; rate = hit ? 60 : 18;
     } else if (st2 === "lob") { const k = f.t < 0.5 ? back(f.t / 0.4) : 1 - snap((f.t - 0.5) / 0.12); q.h1x = 0.45; q.h1y = lerp(2.2, 3.3, k); q.h1z = lerp(1.2, -0.45, k); q.h0y = 2.6; q.h0z = 0.95; q.cy = lerp(0.75, -0.7, k); q.pyw = q.cy * 0.4; q.cp = lerp(0.35, -0.2, k); q.pz = f.t > 0.5 ? 0.25 : -0.1; rate = f.t > 0.5 ? 50 : 18; }
@@ -1412,7 +1458,7 @@
     $("pick-grid").innerHTML = CREW.map((c) => {
       const i = pickSel.indexOf(c), s = statsOf(c);
       const style = i >= 0 ? `style="background:${hex(TEAM[i])}55"` : "";
-      return `<button class="pf" data-id="${c.id}" ${style}>${i >= 0 ? `<span class="tagc" style="background:${hex(TEAM[i])}">${!i && (playSelf || pickMode === "main") ? "KAMU" : pickMode === "duel" ? (i ? "MERAH" : "BIRU") : "#" + (i + 1)}</span>` : ""}<img src="potret/${c.id}.jpg" alt="">${c.name}<small>${pickMode === "main" && lad[c.id] ? (lad[c.id] >= CREW.length - 1 ? "👑 Juara kantor" : "Tangga " + (lad[c.id] + 1) + "/" + (CREW.length - 1)) : "⭐ " + s.rating} · ${sigOf(c).name}</small></button>`;
+      return `<button class="pf" data-id="${c.id}" ${style}>${i >= 0 ? `<span class="tagc" style="background:${hex(TEAM[i])}">${!i && (playSelf || pickMode === "main") ? "KAMU" : pickMode === "duel" ? (i ? "MERAH" : "BIRU") : "#" + (i + 1)}</span>` : ""}<img src="potret/${c.id}.jpg" alt="">${c.name}<small>${pickMode === "main" && lad[c.id] ? (lad[c.id] >= CREW.length - 1 ? "👑 Juara kantor" : "Tangga " + (lad[c.id] + 1) + "/" + (CREW.length - 1)) : "⭐ " + s.rating} · ${GAYA[c.id] ? GAYA[c.id].gaya : sigOf(c).name}</small></button>`;
     }).join("");
     $("pick-ok").disabled = pickSel.length < need;
   }
@@ -1433,7 +1479,7 @@
 
   // ---------- taruhan ----------
   let betList = null, betMode = "duel";
-  function statBars(c) { const s = statsOf(c); return `<div class="stats">${[["Tenaga", s.power], ["Kecepatan", s.speed], ["Dagu kuat", s.chin], ["Stamina", s.stamina]].map(([n, v]) => `<div class="st">${n}<i style="--v:${v * 10}%"></i></div>`).join("")}</div><small style="font-size:12px">⭐ ${sigOf(c).name}</small>`; }
+  function statBars(c) { const s = statsOf(c); return `<div class="stats">${[["Tenaga", s.power], ["Kecepatan", s.speed], ["Dagu kuat", s.chin], ["Stamina", s.stamina]].map(([n, v]) => `<div class="st">${n}<i style="--v:${v * 10}%"></i></div>`).join("")}</div>${GAYA[c.id] ? `<small style="font-size:12px;display:block">🥋 <b>${GAYA[c.id].gaya}</b>: ${GAYA[c.id].kuat}. <i style="opacity:.75">Lemah: ${GAYA[c.id].lemah}.</i></small>` : ""}<small style="font-size:12px">⭐ ${sigOf(c).name}</small>`; }
   function openBet(list, mode) {
     betList = list; betMode = mode; S.bets = [];
     const od = oddsFor(list);
@@ -1690,7 +1736,8 @@
     Object.assign(S, { round: 0, clock: mode === "ffa" ? FFA_LEN : ROUND_LEN, phase: "intro", cards: [[0, 0], [0, 0], [0, 0]], hype: 0.7, gt: 0, lastFeed: -9, result: null, paused: false, propT: 8, intro: 2, zoom: 1, dragT: 9, pitch: self ? 0.5 : 0.42, yaw: HOME, cheerT: 0 });
     const K = kingNow(); S.kingF = K ? S.f.find((f) => f.c.id === K.id) || null : null; S.titleFight = !!S.kingF && mode === "duel"; if (S.kingF) { S.kingF.belt = beltMesh(); S.kingF.m.g.add(S.kingF.belt); }
     if (self && S.speed !== 1) setSpeed(1); show(null); setHud(true); hudInit(); hudUpdate(0);
-    announce(`<small>${S.titleFight ? "👑 PERTARUNGAN SABUK" : A.name}</small>${mode === "ffa" ? "TAWURAN!" : list[0].name + " vs " + list[1].name}`, 1.9);
+    announce(`<small>${S.titleFight ? "👑 PERTARUNGAN SABUK" : A.name}</small>${mode === "ffa" ? "TAWURAN!" : list[0].name + " vs " + list[1].name}${mode !== "ffa" && GAYA[list[0].id] && GAYA[list[1].id] ? `<small>${GAYA[list[0].id].gaya} vs ${GAYA[list[1].id].gaya}</small>` : ""}`, 1.9);
+    if (mode !== "ffa" && GAYA[list[0].id] && GAYA[list[1].id]) later(1.1, () => feed(`🥋 ${GAYA[list[0].id].gaya} lawan ${GAYA[list[1].id].gaya}. Gaya mana yang menang?`));
     if (S.kingF) later(2.6, () => feed(S.titleFight ? `👑 Sabuk Raja Kantor dipertaruhkan! ${S.kingF.c.name} sudah bertahan ${K.def}x.` : `👑 Sang Raja ${S.kingF.c.name} ikut tawuran. Semua mengincar dia!`, true));
     feed(mode === "duel" ? `Selamat datang di ${A.name}! Wasit hari ini: ${S.refC.name}.` : `${n} orang masuk ${A.name}. Tidak ada aturan!`); crowdRoar(1); later(2.0, startRound);
   }
@@ -1749,7 +1796,7 @@
     const warm = new THREE.Group(); Object.keys(window.KA_MODELS).forEach((n, i) => { const m = Real.model(n); m.position.set((i % 10) * 0.01, A.fy + 2, 0); m.scale.setScalar(0.001); warm.add(m); }); const ws = textSprite("PANAS!", "#ffb04a", 1); ws.position.set(0, A.fy + 2, 0); warm.add(ws); world.add(warm);
     ["tuts", "kaca", "kertas", "serpih", "konfeti", "air", "darah", "percik", "debu"].forEach((k) => bits.put(k, 0, A.fy + 2, 0, 1, { life: 0.05, size: 0.01 }));
     renderer.compile(scene, camera); renderer.render(scene, camera); world.remove(warm); warnRing.visible = false; $("load").classList.add("out"); setTimeout(() => ($("load").hidden = true), 500);
-    window.__rk = { S, st, start: startMatch, ARENAS, CREW: () => CREW, oddsFor, statsOf, press, inp, bodies, bits, startGrab, startSwing, startHurl, take, trySignature, spawnProp, startEvent, ev: () => S.ev, draw: () => render(0.016), tick, sim(sec) { for (let t = 0; t < sec; t += 0.05) tick(0.05); return { phase: S.phase, round: S.round, hp: S.f.map((f) => Math.round(f.hp)), st: S.f.map((f) => f.state), result: S.result && { w: S.result.winner && S.result.winner.c.name, m: S.result.method } }; } };
+    window.__rk = { S, st, start: startMatch, startPunch, ARENAS, CREW: () => CREW, oddsFor, statsOf, press, inp, bodies, bits, startGrab, startSwing, startHurl, take, trySignature, spawnProp, startEvent, ev: () => S.ev, draw: () => render(0.016), tick, sim(sec) { for (let t = 0; t < sec; t += 0.05) tick(0.05); return { phase: S.phase, round: S.round, hp: S.f.map((f) => Math.round(f.hp)), st: S.f.map((f) => f.state), result: S.result && { w: S.result.winner && S.result.winner.c.name, m: S.result.method } }; } };
     requestAnimationFrame(frame);
   });
 })();
