@@ -60,6 +60,7 @@ def hair(name,front,T,top,amp,freq,temple=.12,nape=-.34,sweep=0,spike=0):
             m=smooth(-.015,.075,e)
             d=Vector((p.x*freq,p.y*freq*.35,p.z*freq*.6))
             nz=noise.noise(d)*amp+noise.noise(d*2.3)*amp*.5
+            nz+=.0045*math.sin(th*46+p.y*9+sweep*40*p.x)*smooth(.05,.3,e)   # garis sisiran halus
             if spike: nz+=abs(noise.noise(Vector((p.x*9,p.y*3,p.z*9))))*spike*smooth(.1,.4,p.y)
             vol=T+(top-T)*smooth(.1,.5,p.y)+sweep*p.x*smooth(.15,.4,p.y)
             earcut=.06*G(th-1.6,.18)*G(p.y,.12)+.06*G(th+1.6,.18)*G(p.y,.12)
@@ -67,11 +68,11 @@ def hair(name,front,T,top,amp,freq,temple=.12,nape=-.34,sweep=0,spike=0):
         M=Model(); v,f=headmesh(nu,nv,off,HAIR,True); M.raw(v,f,HAIR,180); finish('hair_'+name+suf,M,dist=.12,strength=.8)
 hair('cepak',.36,.018,.028,.004,14,temple=.2,nape=-.28)
 hair('botak',.45,.014,.022,.003,14,temple=.28,nape=-.26)
-hair('pendek',.31,.035,.06,.014,9,nape=-.3)
-hair('jabrik',.30,.045,.07,.03,8,spike=.16)
-hair('poni',.17,.06,.11,.022,7,temple=.04,nape=-.38)
-hair('belah',.29,.05,.10,.018,8,sweep=.09,nape=-.36)
-hair('gondrong',.27,.085,.11,.045,6,temple=.06,nape=-.52)
+hair('pendek',.31,.026,.042,.01,10,nape=-.3)
+hair('jabrik',.30,.038,.055,.022,8,spike=.1)
+hair('poni',.19,.045,.075,.018,8,temple=.05,nape=-.36)
+hair('belah',.29,.035,.068,.012,9,sweep=.07,nape=-.34)
+hair('gondrong',.27,.07,.09,.035,6,temple=.06,nape=-.5)
 M=Model(); CAP=C('cap',.85,0,0,1)
 def capoff(th,p): return -.03+.085*smooth(.17,.2,p.y+.02*abs(math.cos(th)))+.02*smooth(.3,.55,p.y)
 v,f=headmesh(48,30,capoff,CAP,True); M.raw(v,f,CAP,70)
@@ -100,47 +101,66 @@ tube(M,[(-.07,.04,.54),(0,.055,.56),(.07,.04,.54)],.011,FR,6)
 finish('kacamata',M,ao=False)
 
 # ===== badan =====
-M=Model()  # dada: asal = tengah garis bahu
-R=[(-1.02,.30,.20,2.4),(-.9,.325,.215,2.5),(-.72,.325,.215,2.4),(-.5,.345,.222,2.4),(-.3,.375,.235,2.4),(-.12,.40,.235,2.5),(0,.405,.215,2.6),(.07,.36,.185,2.4),(.115,.27,.155,2.2),(.145,.17,.13,2)]
-loft(M,R,SHIRT,28)
-for s in (-1,1): ball(M,.155,SHIRT,s*.395,-.045,0,(1,1,1),3)
-loft(M,[(.06,.135,.125,2),(.16,.125,.12,2),(.30,.135,.13,2)],SKIN,18)
-# kerah, jalur kancing, saku, kartu nama
-for s in (-1,1):
-    M.raw([(s*.02,.10,.175),(s*.155,.20,.06),(s*.17,.145,.12),(s*.13,.045,.205),(s*.03,.10,.205),(s*.165,.215,.075),(s*.185,.145,.145),(s*.135,.03,.235)],[q if s>0 else q[::-1] for q in [[4,7,6,5],[0,1,2,3],[0,3,7,4],[3,2,6,7],[2,1,5,6],[1,0,4,5]]],SHIRT,30)
-tube(M,[(-.165,.17,.03),(-.12,.185,-.1),(0,.19,-.15),(.12,.185,-.1),(.165,.17,.03)],.035,SHIRT,8)
-box(M,.055,.92,.016,SHIRT,0,-.42,.231,.006,1,rx=-.02)
-for k in range(5): cyl(M,.015,.012,WHT,0,-.06-k*.17,.246 if k else .242,rx=PI/2,b=.003,n=10)
-LAN=C('team',.6,0,0,1)
-for s in (-1,1): tube(M,[(s*.13,.15,.08),(s*.12,.02,.222),(s*.07,-.17,.252),(s*.012,-.34,.256)],.011,LAN,5)
-box(M,.15,.2,.014,WHT,0,-.45,.262,.012); box(M,.05,.07,.006,C('skin',.5),-.03,-.43,.272,.003,1); box(M,.12,.03,.006,LAN,0,-.375,.271,.002,1); box(M,.05,.012,.005,GRY,.035,-.42,.271,.001,1); box(M,.05,.012,.005,GRY,.035,-.45,.271,.001,1)
-finish('chest',M,dist=.3)
-M=Model()  # pinggul: asal = tengah pinggul
-loft(M,[(-.20,.20,.16,2.2),(-.14,.30,.2,2.4),(-.02,.335,.22,2.4),(.12,.335,.215,2.5),(.22,.325,.21,2.5),(.27,.31,.2,2.5)],TEAM,28)
-loft(M,[(.17,.34,.225,2.5),(.18,.348,.232,2.5),(.245,.345,.23,2.5),(.255,.335,.222,2.5)],INK,28); box(M,.1,.08,.02,GLD,0,.212,.235,.012)
-finish('pelvis',M,dist=.3)
-M=Model() # lengan atas
-loft(M,[(-.12,.07,.07),(-.08,.115,.115),(0,.135,.135),(.12,.135,.135),(.24,.14,.14),(.255,.142,.142),(.262,.13,.13)],SHIRT,18)
-loft(M,[(.2,.09,.09),(.3,.1,.1),(.42,.095,.095),(.5,.085,.085),(.55,.07,.07),(.58,.03,.03)],SKIN,18); finish('uarm',M,dist=.2)
+# HD: lipatan kain & otot (dipakai lewat loft(..., fn=...))
+def kerut(a,y,amp,fr,seed=0): return amp*noise.noise(Vector((math.cos(a)*1.6+seed,y*fr,math.sin(a)*1.6)))
+def bajuF(a,y,s,c):
+    k=1+(kerut(a,y,.045,7)*G(y+.78,.12)+kerut(a,y,.016,11,3))*(1-smooth(-.86,-.95,y))-.11*smooth(-.86,-1.0,y)          # kerutan dekat pinggang (baju dimasukkan)
+    k+=.035*G(y+.2,.12)*max(0,c)**2*(1-.6*abs(s))                            # dada
+    k+=.025*G(y+.25,.12)*max(0,-c)**2*abs(s)**.5                             # tulang belikat
+    k+=.045*G(y+.12,.1)*abs(s)**3*kerut(a,y*3,1,4,7)                         # lipatan ketiak
+    return k
+# Badan dari MakeHuman/MPFB (CC0): tools/manusia.json dibuat tools/manusia.py (satu mesh skinned: kemeja + jeans, lengan digulung)
+_MH=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'manusia.json')))
+DENIM=PANTS; BELT=C('#1b1612',.45,0,0,6)
+_MM={'shirt':SHIRT,'jeans':DENIM,'belt':BELT,'skin':SKIN}
+def onsurf(V,F,x,y,off=.012):
+    # titik (x,y) di depan permukaan badan: tembak sinar dari depan
+    t=[];[t.extend([(q[0],q[k],q[k+1]) for k in range(1,len(q)-1)]) for q in F]
+    bv=BVHTree.FromPolygons(V,t); h=bv.ray_cast(Vector((x,y,2)),Vector((0,0,-1)),5)
+    return (x,y,(h[0].z if h[0] else .2)+off)
+
 def fist(S):
     box(S,.17,.19,.15,SKIN,0,.02,0,.06,3)
     for k in range(4):
         x=-.066+k*.044; tube(S,[(x,.07,-.05),(x,.135,-.02),(x,.14,.055),(x,.07,.095),(x,.015,.07)],.03,SKIN,8)
     tube(S,[(.095,-.03,.02),(.11,.03,.075),(.05,.06,.125),(-.02,.06,.125)],.03,SKIN,8)
 M=Model() # lengan bawah + kepalan bersarung jari terbuka; asal = siku, ujung kepalan y=.5
-loft(M,[(-.07,.04,.04),(-.04,.075,.075),(0,.088,.088),(.1,.1,.098),(.22,.09,.085),(.34,.068,.066),(.42,.062,.07)],SKIN,18)
+loft(M,[(-.07,.04,.04),(-.04,.075,.075),(0,.088,.088),(.1,.1,.098),(.22,.09,.085),(.34,.068,.066),(.42,.062,.07)],SKIN,32,sub=3,fn=lambda a,y,s,c:1+.09*G(y-.1,.08)*max(0,s)**1.5+.04*G(y-.14,.1)*max(0,c))
 S=Model(); fist(S); T=TR(0,.5,0); sb=Model()
 gl=lambda c: GLOVE if (c.y<.06 and not (c.x>.06 and c.y>.0)) or c.z<-.03 else SKIN
 blend(sb,S,SKIN,.016,3,900,gl); M.merge(sb,T)
-loft(M,[(.315,.075,.075),(.325,.088,.088),(.40,.09,.092),(.43,.088,.09),(.44,.07,.075)],GLOVE,18); box(M,.06,.05,.03,WHT,0,.37,.092,.008,1)
+loft(M,[(.315,.075,.075),(.325,.088,.088),(.40,.09,.092),(.43,.088,.09),(.44,.07,.075)],GLOVE,32,sub=2); box(M,.06,.05,.03,WHT,0,.37,.092,.008,1)
 finish('farm',M,dist=.16)
 M=Model() # tangan terbuka untuk penonton/wasit dipakai kepalan juga
-M=Model() # paha
-loft(M,[(-.14,.06,.06),(-.1,.14,.14),(0,.17,.172),(.14,.178,.178),(.30,.172,.175),(.315,.17,.172),(.32,.155,.155)],TEAM,18)
-loft(M,[(.2,.13,.135),(.36,.135,.14),(.52,.115,.12),(.64,.1,.105),(.7,.085,.09),(.74,.04,.04)],PANTS,18); finish('thigh',M,dist=.25)
-M=Model() # tulang kering
-loft(M,[(-.08,.05,.05),(-.05,.09,.09),(0,.104,.108),(.12,.11,.12,2,0,-.02),(.24,.108,.118,2,0,-.02),(.42,.078,.085,2,0,-.005),(.56,.07,.076),(.6,.07,.076)],PANTS,18)
-loft(M,[(.54,.085,.09),(.55,.09,.095),(.62,.088,.094),(.66,.08,.085)],WHT,16); finish('shin',M,dist=.25)
+# badan utuh (skinned): satu mesh, bobot tulang dari MakeHuman. Tulang: 0 pinggul, 1 dada, 2/3 lengan atas, 4/5 paha, 6/7 betis
+def kulit(_s):
+    d=_MH['kulit'+_s]; V=d['v']; J=d['j']; Wt=d['w']; RR=d['R']
+    pts=[(V[i],V[i+1],V[i+2]) for i in range(0,len(V),3)]
+    sk=[(tuple(J[i*4:i*4+4]),tuple(Wt[i*4:i*4+4])) for i in range(len(pts))]
+    M=Model(); M.raw(pts,d['f'],[_MM[m] for m in d['m']],70,skin=sk)
+    VV=[Vector(p) for p in pts]; FF=d['f']
+    def fr(k):
+        r=RR[k]; X,Y,Z,O=Vector(r[0:3]),Vector(r[3:6]),Vector(r[6:9]),Vector(r[9:12])
+        m=Matrix.Identity(4)
+        for c,vv in enumerate((X,Y,Z,O)):
+            for rr in range(3): m[rr][c]=vv[rr]
+        return m
+    top=2.4; LAN=C('team',.6,0,0,1)
+    M.bi=1
+    for s in (-1,1): tube(M,[onsurf(VV,FF,s*.12,top+.02,.014),onsurf(VV,FF,s*.08,top-.17,.014),onsurf(VV,FF,s*.02,top-.34,.014)],.011,LAN,5)
+    cz=onsurf(VV,FF,0,top-.45,.02)[2]
+    box(M,.15,.2,.014,WHT,0,top-.45,cz,.012); box(M,.05,.07,.006,C('skin',.5),-.03,top-.43,cz+.01,.003,1); box(M,.12,.03,.006,LAN,0,top-.375,cz+.009,.002,1); box(M,.05,.012,.005,GRY,.035,top-.42,cz+.009,.001,1); box(M,.05,.012,.005,GRY,.035,top-.45,cz+.009,.001,1)
+    M.bi=0; bz=onsurf(VV,FF,0,1.36+.21,.0)[2]; box(M,.1,.075,.02,GLD,0,1.36+.21,bz+.005,.01)
+    for b,k in ((2,'ua0'),(3,'ua1')):
+        T=fr(k); Ti=T.inverted(); loc=[Ti@VV[i] for i in range(len(VV)) if sk[i][0][0]==b and sk[i][1][0]>.9]
+        ye=max(v.y for v in loc); rr=sorted(math.hypot(v.x,v.z) for v in loc if v.y>ye-.05)[-1]
+        M.bi=b
+        loft(M,[(ye-.06,rr*.98,rr*.98),(ye-.035,rr*1.06,rr*1.06),(ye-.005,rr*1.05,rr*1.05),(ye+.01,rr*.96,rr*.96)],SHIRT,28,T=T,sub=2)
+        loft(M,[(ye-.08,rr*.85,rr*.85),(ye+.02,.1,.1),(.5,.09,.09),(.56,.075,.075),(.58,.03,.03)],SKIN,24,T=T)
+    M.bi=None; M.bind=RR
+    finish('kulit'+_s,M,dist=.3)
+for _s in ('','_gemuk','_kurus'):
+    if 'kulit'+_s in _MH: kulit(_s)
 M=Model() # sepatu: asal = mata kaki, telapak di y=-.09
 SOLE=C('#e9e6df',.7)
 def sole(y0,y1,k,mt): loft(M,[(y0,.105*k,.21*k,2.6,0,.09),(y0+.01,.115*k,.222*k,2.6,0,.09),(y1-.008,.115*k,.222*k,2.6,0,.09),(y1,.105*k,.21*k,2.6,0,.09)],mt,24)

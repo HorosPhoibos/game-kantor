@@ -6,6 +6,7 @@ Game browser dengan wajah teman kantor:
 - **Office Brawl** (`brawl.html`): adu jotos yang dimainkan sendiri, 1 lawan 1 atau tawuran.
 - **Basket Kantor** (`basket.html`): streetball 3 lawan 3 otomatis, siang-malam, hujan, taruhan tim.
 - **Tenis Kantor** (`tenis.html`): kompleks 4 lapangan (tanah liat, rumput, keras, karpet), skor tenis lengkap, suara wasit, taruhan.
+- **Balap Tamiya** (`tamiya.html`): kejuaraan mini 4WD otomatis di aula kantor. Lintasan 3 jalur dengan jembatan pindah jalur, tanjakan lompat, gelombang, dan course out. Tiap orang punya mobil rakitan bertema dirinya. Balap 3 mobil atau kejuaraan 9 orang (3 babak + final), taruhan pakai Poin Kantor.
 - **Hoki Kantor** (`hoki.html`): mesin hoki bergambar teman kantor (8 sama di mana saja, tumble, SK Naik Gaji = putaran gratis, Amplop THR = pengali). Poin bohongan, sama dengan dompet Ring Kantor.
 
 Halaman depan `index.html` untuk memilih game.
@@ -43,5 +44,19 @@ Orang yang fotonya belum ada di `faces/` disembunyikan otomatis dari game.
 - Jurus khas tiap orang diatur di `characters.js` bagian `window.RING`.
 - Opsi di layar judul: jumlah ronde, gaya pixel, suara, darah (ON/OFF), kamera sinematik (ON/OFF).
 
+## Balap Tamiya
+- Mobil jalan sendiri seperti mini 4WD asli (tanpa remote). Statistik dasar dari nama orang, ditambah ciri khas tiap orang di `SPEC` dalam `tamiya.js` (bentuk bodi, warna, kemampuan).
+- Peluang taruhan dihitung dari simulasi balapan, jadi kemampuan khas ikut terhitung.
+- Opsi: 3/6/9 lap (kelipatan 3 supaya tiap mobil merasakan ketiga jalur), lintasan Santai/Normal/Ganas (makin ganas makin sering course out).
+- Kamera: 📺 TV (pindah-pindah otomatis), 🎥 ikuti satu mobil (⇄ untuk ganti), 🛰️ dari atas.
+- Mobil dan lintasannya desain sendiri, bukan replika produk atau mobil dari anime mana pun.
+
 ## Hoki Kantor
 - Peluang diatur di `hoki-engine.js`. Rata-rata balik sekitar 95–96%, putaran gratis kira-kira tiap 270 putaran.
+
+## Kredit aset
+- Badan 3D (tubuh, kemeja, jeans, rangka tulang): dibuat dari **MakeHuman** lewat plugin **MPFB 2** untuk Blender. Aset sistem MakeHuman berlisensi **CC0** (domain publik). Skripnya ada di `tools/manusia.py`; hasilnya disimpan di `tools/manusia.json` lalu diolah `tools/bentuk.py` menjadi `models.js`.
+- Semua model lain (kepala, rambut, barang kantor, mobil mini 4WD, lintasan) dibuat sendiri dengan skrip (`tools/bentuk.py`, `tamiya.js`).
+- Musik dan efek suara dibuat oleh kode (`arcade.js`), tanpa file audio.
+- [three.js](https://threejs.org) r128 (lisensi MIT).
+

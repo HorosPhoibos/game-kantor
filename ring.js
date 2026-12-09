@@ -1,4 +1,4 @@
-/* RING KANTOR v3 — gulat kantor di atas meja kerja raksasa. Tampilan, figur, dan fisika ada di real3d.js; model di models.js.
+/* RING KANTOR v3 — gulat kantor di panggung acara di tengah aula kantor. Tampilan, figur, dan fisika ada di real3d.js; model di models.js.
    Duel 1 lawan 1 atau Tawuran 3–8 orang di 5 arena. Petinju bisa memukul, membanting, suplex,
    melempar lawan keluar arena, menghantam pakai barang kantor, lompat dari tumpukan kardus,
    dan memakai jurus khas masing-masing (window.RING di characters.js).
@@ -198,38 +198,81 @@
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), Real.texMat(t, { roughness: 0.6, side: o.one ? THREE.FrontSide : THREE.DoubleSide })); m.castShadow = !o.one; m.receiveShadow = true; return m;
   };
 
-  // ================= meja kantor raksasa di sekeliling arena =================
+  // ================= aula kantor (skala orang) di sekeliling panggung ring =================
+  // Panggung acara di tengah lantai kantor; di sekitarnya karyawan tetap kerja, OB lewat bawa kopi, jam dinding jalan.
   const anims = [], DESK = -1.3;
-  let layar;
+  let layar, office = null;
   function buildDesk() {
-    const wall = Real.canvasTex(1024, 512, (g, W, H) => {
-      const a = g.createLinearGradient(0, 0, 0, H); a.addColorStop(0, "#2b2430"); a.addColorStop(0.45, "#6f5648"); a.addColorStop(0.62, "#a37a58"); a.addColorStop(1, "#5a3d2a"); g.fillStyle = a; g.fillRect(0, 0, W, H);
-      g.filter = "blur(9px)";
-      for (let k = 0; k < 5; k++) { const x = 60 + k * 205; g.fillStyle = "#cfe3ff"; g.globalAlpha = 0.6; g.fillRect(x, 70, 62, 150); g.fillRect(x + 72, 70, 62, 150); g.globalAlpha = 0.25; g.fillStyle = "#ffffff"; for (let j = 0; j < 9; j++) g.fillRect(x, 78 + j * 16, 134, 5); }
-      g.globalAlpha = 0.8; for (let k = 0; k < 46; k++) { g.fillStyle = ["#ffd79a", "#ffb36b", "#9fd0ff", "#ffe9c8"][k % 4]; g.globalAlpha = 0.12 + (k % 5) * 0.08; g.beginPath(); g.arc((k * 211) % W, 40 + ((k * 97) % 230), 6 + (k % 6) * 4, 0, TAU); g.fill(); }
+    const F = DESK, R2 = 58, HW = 26, hall = new THREE.Group(); scene.add(hall);
+    scene.background = new THREE.Color(0xd9d5ce); scene.fog = new THREE.Fog(0xd9d5ce, 75, 190);
+    const tex = (w, h, draw, rep) => { const t = Real.canvasTex(w, h, draw, rep ? { rep } : undefined); return t; };
+    // lantai karpet kotak-kotak
+    const carpet = tex(512, 512, (g, W) => { g.fillStyle = "#5d6470"; g.fillRect(0, 0, W, W); for (let i = 0; i < 9000; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(30,34,42,.18)" : "rgba(160,168,180,.12)"; g.fillRect(Math.random() * W, Math.random() * W, 2, 2); } g.strokeStyle = "rgba(20,22,28,.35)"; g.lineWidth = 3; g.strokeRect(0, 0, W, W); g.fillStyle = "rgba(255,255,255,.04)"; g.fillRect(0, 0, W / 2, W / 2); g.fillRect(W / 2, W / 2, W / 2, W / 2); }, 30);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(2 * R2, 2 * R2), Real.texMat(carpet, { roughness: 0.95 })); fl.rotation.x = -Math.PI / 2; fl.position.y = F; fl.receiveShadow = true; hall.add(fl);
+    // dinding: cat + jendela kaca dengan pemandangan kota siang
+    const wallT = tex(2048, 512, (g, W, H) => {
+      g.fillStyle = "#e9e4da"; g.fillRect(0, 0, W, H); g.fillStyle = "#cfc6b6"; g.fillRect(0, H - 40, W, 40);
+      const y0 = 70, y1 = 330, sky = g.createLinearGradient(0, y0, 0, y1); sky.addColorStop(0, "#8fc1ea"); sky.addColorStop(1, "#d8ecf8"); g.fillStyle = sky; g.fillRect(0, y0, W, y1 - y0);
+      for (let k = 0; k < 60; k++) { const bw = 30 + Math.random() * 70, bh = 60 + Math.random() * 190, x = Math.random() * W; g.fillStyle = ["#7f8d9c", "#94a3b1", "#6c7a89", "#a9b5c0"][k % 4]; g.fillRect(x, y1 - bh, bw, bh); g.fillStyle = "rgba(255,255,230,.35)"; for (let yy = y1 - bh + 8; yy < y1 - 6; yy += 12) for (let xx = x + 5; xx < x + bw - 6; xx += 10) if (Math.random() < 0.6) g.fillRect(xx, yy, 5, 6); }
+      g.fillStyle = "#3d4148"; for (let x = 0; x <= W; x += 128) g.fillRect(x - 5, y0 - 6, 10, y1 - y0 + 12); g.fillRect(0, y0 - 8, W, 10); g.fillRect(0, y1, W, 10);
+      g.fillStyle = "rgba(255,255,255,.55)"; for (let x = 0; x < W; x += 128) for (let yy = y0; yy < y0 + 60; yy += 7) g.fillRect(x + 6, yy, 116, 3);   // tirai setengah turun
     });
-    wall.wrapS = THREE.RepeatWrapping; wall.repeat.x = 2;
-    const dome = new THREE.Mesh(new THREE.CylinderGeometry(150, 150, 150, 48, 1, true), new THREE.MeshBasicMaterial({ map: wall, side: THREE.BackSide, fog: false, toneMapped: false })); dome.position.y = 22; scene.add(dome);
-    scene.background = new THREE.Color(0x3a2a20); scene.fog = new THREE.Fog(0x4a3424, 70, 170);
-    const desk = new THREE.Group(); scene.add(desk);
-    const top = B(220, 2, 150, 0x7a4c2c, 0, DESK - 1, 0, { t: 2, r: 0.5, b: 0.6 }); top.rotation.y = Math.PI / 4; top.scale.setScalar(1); top.userData.live = true; desk.add(top);
-    const blob = Real.canvasTex(128, 128, (g) => { const a = g.createRadialGradient(64, 64, 10, 64, 64, 64); a.addColorStop(0, "rgba(20,8,2,.75)"); a.addColorStop(0.55, "rgba(20,8,2,.42)"); a.addColorStop(1, "rgba(20,8,2,0)"); g.fillStyle = a; g.fillRect(0, 0, 128, 128); });
-    const bm = new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false });
-    const shade = (x, z, w, d, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), bm); m.rotation.set(-Math.PI / 2, 0, ry); m.position.set(x, DESK + 0.02, z); m.renderOrder = -1; desk.add(m); };
-    const D = (n, x, z, ry, s, t, w, d) => { desk.add(put(Real.model(n, t), x, DESK, z, ry, s)); if (w) shade(x, z, w, d || w, ry); };
-    const q = Math.PI / 4;
-    D("monitor", -27, -27, q, 25, null, 22, 16); D("keyboard", 25.5, 25.5, q, 22, null, 42, 19); D("mouse", 41, 5, q + 0.25, 2.1, null, 13, 16);
-    D("mug", 25, -19, -0.5, 2.1, { tint: 0xc9432a }, 14); D("pensil", -22, 15, 0.5, 1.5, null, 10, 30); D("tempel", -19, 25, 0.35, 2.2, null, 12);
-    D("tanaman", -47, -3, 0, 2.6, null, 17); D("buku", 5, -42, 0.5, 2.4, null, 34, 24); D("stapler", -15, 41, 1.3, 1.9, null, 10, 18); D("lampu", -8, -33, 0.55, 1.35, null, 14);
-    const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 592; const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding;
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.28 * 25, 0.74 * 25), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, color: 0xd8d8d8 })); const sg = put(new THREE.Group(), -27, DESK, -27, q); p.position.set(0, 0.875 * 25, 0.056 * 25); sg.add(p); desk.add(sg);
+    const wm = new THREE.MeshBasicMaterial({ map: wallT, toneMapped: false, color: 0xe8e8e8 });
+    [[0, -R2, 0], [-R2, 0, Math.PI / 2], [0, R2, Math.PI], [R2, 0, -Math.PI / 2]].forEach(([x, z, ry]) => { const w = new THREE.Mesh(new THREE.PlaneGeometry(2 * R2, HW), wm); w.position.set(x, F + HW / 2, z); w.rotation.y = ry; hall.add(w); });
+    // plafon dengan lampu panel
+    const ceil = tex(512, 512, (g, W) => { g.fillStyle = "#f2f0ea"; g.fillRect(0, 0, W, W); g.strokeStyle = "#c9c4b9"; g.lineWidth = 3; for (let k = 0; k <= 4; k++) { g.beginPath(); g.moveTo(k * 128, 0); g.lineTo(k * 128, W); g.moveTo(0, k * 128); g.lineTo(W, k * 128); g.stroke(); } g.fillStyle = "#fffdf4"; g.shadowColor = "#fff"; g.shadowBlur = 16; g.fillRect(140, 150, 104, 60); g.fillRect(396, 406, 104, 60); }, 10);
+    const cl = new THREE.Mesh(new THREE.PlaneGeometry(2 * R2, 2 * R2), new THREE.MeshBasicMaterial({ map: ceil, toneMapped: false })); cl.rotation.x = Math.PI / 2; cl.position.y = F + HW; hall.add(cl);
+    // meja kerja + monitor + kursi; sebagian ada orangnya
+    const deskG = new THREE.Group(); hall.add(deskG); const seatsW = [];
+    const desk = (x, z, ry) => {
+      const d = put(new THREE.Group(), x, F, z, ry); deskG.add(d); const h = 1.2;
+      d.add(B(3.0, 0.1, 1.5, 0xd9c8aa, 0, h - 0.05, 0, { t: 2, r: 0.5, b: 0.02 }), B(0.08, 1.15, 1.3, 0x3a3d45, -1.4, 0.58, 0, { m: 0.6, r: 0.4 }), B(0.08, 1.15, 1.3, 0x3a3d45, 1.4, 0.58, 0, { m: 0.6, r: 0.4 }), B(2.8, 0.6, 0.05, 0x4a5060, 0, 0.8, -0.6, { r: 0.7 }), B(3.0, 0.9, 0.06, 0x8d97a6, 0, h + 0.45, -0.75, { t: 1, r: 0.9 }));
+      // monitor model asli; keyboard & kursi versi kotak sederhana (meja latar banyak, biar HP tetap lancar)
+      const ch = put(new THREE.Group(), rand(-0.2, 0.2), 0, 1.45, rand(-0.3, 0.3)); ch.add(B(0.95, 0.14, 0.9, 0x2d3444, 0, 0.82, 0, { r: 0.8 }), B(0.9, 1.0, 0.12, 0x2d3444, 0, 1.4, 0.45, { r: 0.8 }), B(0.1, 0.7, 0.1, 0x8a8f99, 0, 0.42, 0, { m: 0.7 }), B(0.9, 0.08, 0.12, 0x23262e, 0, 0.06, 0), B(0.12, 0.08, 0.9, 0x23262e, 0, 0.06, 0));
+      d.add(put(Real.model("monitor"), -0.3, h, -0.35, 0, 0.95), B(0.9, 0.05, 0.3, 0x2a2c33, -0.3, h + 0.03, 0.15, { r: 0.6 }), B(0.12, 0.04, 0.18, 0x2a2c33, 0.35, h + 0.02, 0.15), ch);
+      if (Math.random() < 0.2) d.add(B(0.16, 0.2, 0.16, pick([0xf4f1ea, 0xc8463b, 0x3d6fb6]), 0.95, h + 0.1, 0));
+      seatsW.push({ x: x + Math.sin(ry) * 1.25, z: z + Math.cos(ry) * 1.25, face: ry + Math.PI });
+    };
+    const rowX = (x0, x1, z, ry) => { for (let x = x0; x <= x1; x += 3.2) desk(x, z, ry); };
+    const lo = KA.lowGfx();
+    for (const z of lo ? [-26] : [-26, -36]) { rowX(-34, -14, z, 0); rowX(-34, -14, z - 3.2, Math.PI); rowX(10, 34, z, 0); rowX(10, 34, z - 3.2, Math.PI); }
+    for (const x of lo ? [-26] : [-26, -36]) for (let z = -8; z <= 26; z += 3.2) { desk(x, z, Math.PI / 2); desk(x - 3.2, z, -Math.PI / 2); }
+    // pantri, printer, tanaman, papan tulis, jam
+    const P2 = (n, x, z, ry, sc) => hall.add(put(Real.model(n), x, F, z, ry || 0, sc));
+    hall.add(B(6, 1.2, 1.4, 0xb9ad9a, 40, F + 0.6, -52, { t: 2 })); P2("galon", 37, -52, 0); hall.add(put(Real.model("galon"), 42, F + 1.2, -52, 0));
+    P2("printer", 4, -50, 0); P2("printer", -48, 14, Math.PI / 2); P2("papan", -52, -14, Math.PI / 2); P2("apar", -55, 22, Math.PI / 2); P2("kipas", -8, -48, 0.4);
+    for (const [x, z] of [[-50, -50], [50, -50], [-50, 40], [-12, -52], [24, -54], [-53, -30]]) P2("palem", x, z, rand(0, 6), 0.5);
+    for (const [x, z] of [[-20, -22], [24, -22], [-22, 18]]) P2("tong", x, z, 0);
+    const banner = sign("TURNAMEN RING KANTOR · RAPAT AKBAR", "#a3271c", "#fff3da", 26, 2.2, { one: 1 }); banner.position.set(-6, F + HW - 4, -R2 + 0.3); hall.add(banner);
+    const ck = document.createElement("canvas"); ck.width = ck.height = 256; const ckt = new THREE.CanvasTexture(ck); ckt.encoding = THREE.sRGBEncoding;
+    const clock = new THREE.Mesh(new THREE.CircleGeometry(2.2, 40), new THREE.MeshBasicMaterial({ map: ckt, toneMapped: false })); clock.position.set(-R2 + 0.3, F + 16, 6); clock.rotation.y = Math.PI / 2; hall.add(clock);
+    let lastS = -1; anims.push(() => { const d = new Date(), sec = d.getSeconds(); if (sec === lastS) return; lastS = sec; const g = ck.getContext("2d"); g.fillStyle = "#fff"; g.beginPath(); g.arc(128, 128, 124, 0, TAU); g.fill(); g.lineWidth = 10; g.strokeStyle = "#2b2b30"; g.stroke(); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; g.fillStyle = "#2b2b30"; g.fillRect(128 + Math.sin(a) * 100 - 3, 128 - Math.cos(a) * 100 - 8, 6, 16); }
+      const hand = (a, L, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.sin(a) * L, 128 - Math.cos(a) * L); g.stroke(); };
+      hand((d.getHours() % 12 + d.getMinutes() / 60) / 12 * TAU, 58, 9, "#2b2b30"); hand(d.getMinutes() / 60 * TAU, 86, 6, "#2b2b30"); hand(sec / 60 * TAU, 92, 2, "#c9302c"); ckt.needsUpdate = true; });
+    // layar besar (papan skor) di atas rangka
+    const q = Math.PI / 4, cv = document.createElement("canvas"); cv.width = 1024; cv.height = 592; const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding;
+    const sg = put(new THREE.Group(), -27, F, -27, q); hall.add(sg);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.28 * 18, 0.74 * 18), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, color: 0xd8d8d8 })); p.position.set(0, 13.5, 0.2); sg.add(p);
+    sg.add(B(1.28 * 18 + 0.8, 0.74 * 18 + 0.8, 0.4, 0x15161a, 0, 13.5, -0.05, { r: 0.6 }), B(0.6, 22, 0.6, 0x55595f, -12.2, 11, 0, { m: 0.8, r: 0.4 }), B(0.6, 22, 0.6, 0x55595f, 12.2, 11, 0, { m: 0.8, r: 0.4 }));
     layar = { cv, t, g: cv.getContext("2d"), last: 9, key: "" };
-    // alas diorama
-    world.add(B(30.6, 1.3, 30.6, 0x2e211a, 0, DESK + 0.65 - 0.02, 0, { t: 2, r: 0.4, b: 0.22 }));
-    const plate = sign("RING KANTOR", "#b58a3c", "#2b1d0c", 7, 0.8, { one: 1 }); plate.position.set(0, DESK + 0.62, 15.32); world.add(plate); const p2 = plate.clone(); p2.position.set(15.32, DESK + 0.62, 0); p2.rotation.y = Math.PI / 2; world.add(p2); shade(0, 0, 46, 46);
+    // panggung acara (alas ring)
+    const blob = Real.canvasTex(128, 128, (g) => { const a = g.createRadialGradient(64, 64, 10, 64, 64, 64); a.addColorStop(0, "rgba(10,10,14,.55)"); a.addColorStop(1, "rgba(10,10,14,0)"); g.fillStyle = a; g.fillRect(0, 0, 128, 128); });
+    const sh2 = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false })); sh2.rotation.x = -Math.PI / 2; sh2.position.y = F + 0.02; hall.add(sh2);
+    world.add(B(30.6, 1.3, 30.6, 0x2b2e36, 0, DESK + 0.65 - 0.02, 0, { t: 1, r: 0.7, b: 0.1 }));
+    const plate = sign("RING KANTOR", "#b58a3c", "#2b1d0c", 7, 0.8, { one: 1 }); plate.position.set(0, DESK + 0.62, 15.32); world.add(plate); const p2 = plate.clone(); p2.position.set(15.32, DESK + 0.62, 0); p2.rotation.y = Math.PI / 2; world.add(p2);
+    // karyawan: sebagian kerja di meja, OB keliling bawa nampan, orang lalu-lalang
+    const pool = shuffle(CREW.slice()), ppl = [];
+    shuffle(seatsW).slice(0, KA.lowGfx() ? 14 : 30).forEach((w, i) => ppl.push({ c: pool[i % pool.length], x: w.x, y: F - 0.62, z: w.z, face: w.face, kind: "kerja" }));
+    const loop = (r, sp, o, sx = 1) => (t2) => { const a = t2 * sp / r + o; return { x: Math.cos(a) * r * sx, z: Math.sin(a) * r, a: Math.atan2(-Math.sin(a) * sx * Math.sign(sp), Math.cos(a) * Math.sign(sp)) }; };
+    const line = (x0, z0, x1, z1, sp, o) => (t2) => { const L = Math.hypot(x1 - x0, z1 - z0), u = ((t2 * sp + o) % (2 * L)) / L, k = u < 1 ? u : 2 - u; return { x: x0 + (x1 - x0) * k, z: z0 + (z1 - z0) * k, a: Math.atan2((x1 - x0) * (u < 1 ? 1 : -1), (z1 - z0) * (u < 1 ? 1 : -1)) }; };
+    ppl.push({ c: pool[1], x: 0, y: F, z: 0, face: 0, walk: loop(19.5, 1.3, 0), tray: true }, { c: pool[2], x: 0, y: F, z: 0, face: 0, walk: line(-44, -46, 44, -46, 1.6, 10) }, { c: pool[3], x: 0, y: F, z: 0, face: 0, walk: line(-46, 40, -46, -44, 1.4, 30) }, { c: pool[4], x: 0, y: F, z: 0, face: 0, walk: loop(20.5, -1.1, 2.5) });
+    // nampan kopi OB
+    const tray = grp(B(0.7, 0.05, 0.5, 0x9aa0a8, 0, 0, 0, { m: 0.7, r: 0.3 }), put(Real.model("mug"), -0.15, 0.03, 0, 0, 0.035), put(Real.model("mug"), 0.17, 0.03, 0.05, 1, 0.035)); scene.add(tray);
+    anims.push((dt, t0) => { if (!office) { office = new Real.Crowd(scene); office.set(ppl); } office.update(t0, 0, 0, 0); const o = office.p.find((x) => x.tray); if (o) { const a = o.face; tray.position.set(o.x + Math.sin(a) * 0.75 + Math.cos(a) * 0.42, o.y + 1.95, o.z + Math.cos(a) * 0.75 - Math.sin(a) * 0.42); tray.rotation.y = a; } });
+    Real.bake(hall); hall.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = true; } });   // semua meja/kursi/monitor jadi beberapa gambar saja (HP tetap lancar)
     // debu melayang di cahaya lampu
-    const n = 90, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) pos.set([rand(-14, 14), rand(1, 14), rand(-14, 14)], i * 3);
-    const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(pos, 3)); const dust = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffe2b0, size: 0.07, transparent: true, opacity: 0.5, depthWrite: false })); scene.add(dust); anims.push((dt, t0) => { dust.rotation.y = t0 * 0.02; dust.position.y = Math.sin(t0 * 0.2) * 0.6; });
+    const n = 60, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) pos.set([rand(-14, 14), rand(1, 14), rand(-14, 14)], i * 3);
+    const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(pos, 3)); const dust = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.06, transparent: true, opacity: 0.35, depthWrite: false })); scene.add(dust); anims.push((dt, t0) => { dust.rotation.y = t0 * 0.02; dust.position.y = Math.sin(t0 * 0.2) * 0.6; });
   }
   // layar monitor raksasa = papan skor
   function drawLayar(dt) {
@@ -430,10 +473,12 @@
     else { F("serpih", 26, { color: ["#9a6236", "#c08a50", "#6b4024"], life: 7, len: 2.4 }); if (hancur && (kind === "palu")) { J("gagang", x, y, z, v); } else if (hancur) J(kind, x, y, z, v, { life: 5 }); }
   }
   // ================= bekas di lantai =================
-  const decals = [], decGeo = new THREE.CircleGeometry(1, 18), decMat = { darah: new THREE.MeshStandardMaterial({ color: 0x5a0a0c, transparent: true, opacity: 0.8, roughness: 0.25, depthWrite: false }), air: new THREE.MeshStandardMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.3, roughness: 0.03, depthWrite: false }) };
+  const decals = [], decGeo = new THREE.PlaneGeometry(2, 2), decMat = { darah: Real.splatTex().map((t) => new THREE.MeshStandardMaterial({ color: 0x4a0408, alphaMap: t, transparent: true, opacity: 0.92, roughness: 0.12, metalness: 0.05, depthWrite: false })), air: new THREE.MeshStandardMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.3, roughness: 0.03, depthWrite: false }) };
   Object.values(decMat).forEach((m) => { m.polygonOffset = true; m.polygonOffsetFactor = -2; });
-  function decal(kind, x, z, s) { if (kind === "darah" && !S.blood || ground(x, z) !== A.fy) return; const m = new THREE.Mesh(decGeo, decMat[kind]); m.rotation.x = -Math.PI / 2; m.rotation.z = rand(0, 6); m.scale.set(s, s * rand(0.6, 1), 1); m.position.set(x, A.fy + 0.02 + (decals.length % 20) * 0.0006, z); m.receiveShadow = true; world.add(m); decals.push(m); if (decals.length > 70) world.remove(decals.shift()); }
-  function bleed(f, n) { if (!S.blood) return; const h = f.m.pts[ID.HD]; bits.put("darah", h.x, h.y - 0.1, h.z, Math.round(Math.min(16, n)), { speed: 2.6, up: 1, size: 1.1, life: 2, r: 0.15 }); }
+  const decCirc = new THREE.CircleGeometry(1, 18);
+  function decal(kind, x, z, s) { if (kind === "darah" && !S.blood || ground(x, z) !== A.fy) return; const m = new THREE.Mesh(kind === "darah" ? decGeo : decCirc, kind === "darah" ? pick(decMat.darah) : decMat[kind]); m.rotation.x = -Math.PI / 2; m.rotation.z = rand(0, 6); m.scale.set(s * (kind === "darah" ? 1.6 : 1), s * rand(0.6, 1) * (kind === "darah" ? 1.6 : 1), 1); m.position.set(x, A.fy + 0.02 + (decals.length % 20) * 0.0006, z); m.receiveShadow = true; world.add(m); decals.push(m); if (decals.length > 70) world.remove(decals.shift()); }
+  function bleed(f, n) { if (!S.blood) return; const h = f.m.pts[ID.HD]; bits.put("darah", h.x, h.y - 0.1, h.z, Math.round(Math.min(22, n * 1.3)), { speed: 2.4, up: 0.8, size: 1, life: 2, r: 0.12 }); woundUp(f); }
+  function woundUp(f) { if (!S.blood) return; const lv = f.hp < 20 ? 4 : f.hp < 40 ? 3 : f.hp < 60 ? 2 : f.hp < 82 ? 1 : 0; if (lv > (f.wlv || 0)) { f.wlv = lv; Real.wound(f.c, lv, f.wside || (f.wside = Math.random() < 0.5 ? -1 : 1)); } }
 
   // ================= keadaan =================
   const S = {
@@ -454,17 +499,17 @@
     return ws.map((w) => Math.round(clamp(0.93 / (w / tot), 1.1, 25) * 20) / 20);
   }
   function makeFighter(c, i) {
-    const stt = statsOf(c), color = TEAM[i % TEAM.length], m = Real.person(c, { team: color, glove: color, shoe: 0x1d1f26 });
+    const stt = statsOf(c), color = TEAM[i % TEAM.length], m = Real.person(c, { team: color, glove: color, shoe: 0x1d1f26, pants: 0x2c3a55 });
     const tag = textSprite(c.name, hex(color), 1.45); world.add(tag);
     const stars = new THREE.Group(); for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(Real.paint(new THREE.OctahedronGeometry(0.09), 0xffcf3f, { e: 1.2, t: 0 }), Real.SOLID); s.position.set(Math.cos(k / 5 * TAU) * 0.6, 0, Math.sin(k / 5 * TAU) * 0.6); stars.add(s); } stars.visible = false; world.add(stars); world.add(m.g);
     // benjol & plester muncul kalau babak belur
-    const lump = new THREE.Mesh(Real.paint(new THREE.SphereGeometry(0.12, 16, 12), 0xd8584a, { t: 6, r: 0.4 }), Real.SOLID); lump.position.set(0.2, 0.46, 0.22); lump.visible = false; lump.castShadow = true;
+    const lc = new THREE.Color(m.tint.skin).lerp(new THREE.Color(0xb8564e), 0.18).getHex(), lump = new THREE.Mesh(Real.paint(new THREE.SphereGeometry(0.075, 16, 12), lc, { t: 6, r: 0.3 }), Real.SOLID); lump.position.set(0.17, 0.44, 0.24); lump.scale.y = 0.8; lump.visible = false; lump.castShadow = true;
     const tape = grp(B(0.26, 0.07, 0.02, 0xe8c9a0, 0, 0, 0, { t: 1, b: 0.01 }), B(0.08, 0.072, 0.024, 0xf6e7cf, 0, 0, 0, { t: 1, b: 0.01 })); tape.position.set(-0.27, -0.1, 0.415); tape.rotation.set(0, -0.55, 0.5); tape.visible = false; m.head.add(lump, tape);
     return {
       c, st: stt, i, color, m, tag, stars, lump, tape, sig: sigOf(c), gy: GAYA[c.id] || {}, combo: 0, sigCharge: rand(0, 30), x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, hp: 100, sta: 100, plan: "auto",
       state: "free", t: 0, act: null, think: rand(0.3, 0.8), react: 0, reactKind: "", target: null, prop: null, grab: null, spot: null, stunT: 0,
       kdRound: 0, kdTotal: 0, landed: 0, thrown: 0, roundDmg: 0, roundLand: 0, downT: 0, count: 0, counting: false, circle: rand(-1, 1), elimT: 0, gone: false, airDmg: 0, by: null,
-      lx: 0, lz: 0, vf: 0, vs: 0, ph: 0, human: false, guard: false, guardT: 9, chain: 0, chainT: 9, mash: 0, hurt: 0, hpV: 100, pm: new THREE.Matrix4(),
+      lx: 0, lz: 0, vf: 0, vs: 0, ph: 0, inj: { head: 0, body: 0, leg: [0, 0], arm: [0, 0] }, holdT: 0, holdK: "", injT: rand(3, 6), human: false, guard: false, guardT: 9, chain: 0, chainT: 9, mash: 0, hurt: 0, hpV: 100, pm: new THREE.Matrix4(),
     };
   }
   const isUp = (f) => !f.gone && f.state !== "ko";
@@ -559,7 +604,7 @@
     if (dmg >= 5) bleed(o, dmg * (opt.big ? 1.3 : 0.8));
     if (opt.big) shake(0.75);
     if (o.human || by && by.human) KA.buzz(opt.big ? 45 : 14);
-    o.lump.visible = o.hp < 55; o.tape.visible = o.hp < 32;
+    o.lump.visible = o.inj.head > 14 || o.hp < 45; { const k = clamp(0.6 + o.inj.head / 40, 0.6, 1.3); o.lump.scale.set(k, k * 0.8, k); } o.tape.visible = o.hp < 32;
     if (o.hp <= 0) { o.hp = 0; if (by) by.kdN = (by.kdN || 0) + 1; if (ffa()) eliminate(o, by, opt.reason || "TUMBANG", opt.dir); else knockdown(o, by, opt.dir); }
   }
   function release(f) { const p = f.prop; f.prop = null; p.holder = null; p.claim = null; return p; }
@@ -781,7 +826,7 @@
     if (o.human) {
       dodge = 0; block = o.guard ? 1 : 0;
       if (o.guard && o.guardT < 0.2) {     // tangkis tepat waktu
-        stop(0.1); sfx.parry(); popText(o.x, A.fy + 4.6, o.z, "TANGKIS PAS!", "#8fe0ff", 3); S.slowT = 0.45; S.slowK = 0.35; bits.put("percik", (f.x + o.x) / 2, A.fy + 2.6, (f.z + o.z) / 2, 26, { speed: 5, life: 0.4, color: "#9fe0ff" }); f.state = "stun"; f.stunT = 1.1; f.act = null; f.t = 0; o.sigCharge = Math.min(100, o.sigCharge + 18); o.sta = Math.min(100, o.sta + 15); KA.event("brawl_parry", 1); KA.buzz(30); return;
+        stop(0.1); sfx.parry(); popText(o.x, A.fy + 4.6, o.z, "TANGKIS PAS!", "#8fe0ff", 3); if (S.cine) S.slowT = 0.45; S.slowK = 0.35; bits.put("percik", (f.x + o.x) / 2, A.fy + 2.6, (f.z + o.z) / 2, 26, { speed: 5, life: 0.4, color: "#9fe0ff" }); f.state = "stun"; f.stunT = 1.1; f.act = null; f.t = 0; o.sigCharge = Math.min(100, o.sigCharge + 18); o.sta = Math.min(100, o.sta + 15); KA.event("brawl_parry", 1); KA.buzz(30); return;
       }
     }
     const r = Math.random();
@@ -793,13 +838,16 @@
       return;
     }
     if (r < dodge + block) {
-      o.react = 0.2; o.reactKind = "block"; o.sta = Math.max(0, o.sta - (o.human ? 6 : 1.5)); f.act.hit = true; sfx.block(); Real.jolt(o.m, dir, 0.3); if (o.human && o.sta <= 0) { o.guard = false; o.state = "stun"; o.stunT = 0.9; popText(o.x, A.fy + 4.4, o.z, "JEBOL!", "#ff6a55"); }
+      o.react = 0.2; o.reactKind = "block"; o.sta = Math.max(0, o.sta - (o.human ? 6 : 1.5)); o.inj.arm[mv.arm === 0 ? 1 : 0] += 2 + mv.dmg * 0.45; f.act.hit = true; sfx.block(); Real.jolt(o.m, dir, 0.3); if (o.human && o.sta <= 0) { o.guard = false; o.state = "stun"; o.stunT = 0.9; popText(o.x, A.fy + 4.4, o.z, "JEBOL!", "#ff6a55"); }
       if (S.gt - S.lastFeed > 3 && Math.random() < 0.25) feed(say("block", f, o)); return;
     }
     let dmg = 0.7 * mv.dmg * (0.7 + f.st.power * 0.06) * (f.sta < 30 ? 0.7 : 1) * (1.15 - o.st.chin * 0.03) * rand(0.85, 1.15);
     if (busy) dmg *= 1.25;
     dmg *= (f.gy || NOGY).dmg || 1; if ((f.gy || NOGY).ngawur) { const k = Math.random(); dmg *= k < 0.3 ? 0.35 : k > 0.85 ? 2 : 1; if (k > 0.85 && S.gt - S.lastFeed > 1.5) feed(`${f.c.name} asal pukul... eh KENA TELAK! 😳`, true); }
     if (mv.target === "body") { o.sta = Math.max(0, o.sta - mv.sdmg); dmg *= 0.6; }
+    if (mv.arm != null && f.inj.arm[mv.arm] > 12) dmg *= 0.8;                       // tangan sakit: pukulan lemah
+    if (mv.low || (mv.leg != null && !mv.high && mv.target === "body" && Math.random() < 0.5)) o.inj.leg[Math.random() < 0.5 ? 0 : 1] += dmg * 1.6;
+    else if (mv.target === "body") o.inj.body += dmg; else o.inj.head += dmg;
     f.act.hit = true; o.react = 0.3; o.reactKind = mv.target === "body" ? "body" : "head";
     const push = 0.22 + dmg * 0.03 + (mv.push || 0); o.x += dir.x * push; o.z += dir.z * push;
     const side = mv.arm === 0 || mv.leg === 0 ? 1 : -1, big = dmg >= 5.5, P = f.m.pts[mv.leg != null ? (mv.leg ? ID.FR : ID.FL) : mv.arm ? ID.AR : ID.AL];
@@ -825,7 +873,7 @@
     f.x += mx * dt; f.z += mz * dt;
     f.a += clamp(wrapA(ang - f.a), -12 * dt, 12 * dt); const lim = limit(); f.x = clamp(f.x, -lim, lim); f.z = clamp(f.z, -lim, lim); return d;
   }
-  const speedOf = (f) => (1.5 + f.st.speed * 0.2) * (f.sta < 30 ? 0.7 : 1);
+  const speedOf = (f) => (1.5 + f.st.speed * 0.2) * (f.sta < 30 ? 0.7 : 1) * (1 - Math.min(0.32, Math.max(f.inj.leg[0], f.inj.leg[1]) * 0.012));
   const take = (f, p) => { (f.propN || (f.propN = {}))[p.kind] = (f.propN[p.kind] || 0) + 1; p.holder = f; p.claim = null; f.prop = p; f.wantProp = null; bodies.remove(p.body); p.body = null; world.add(p.mesh); p.mesh.updateMatrixWorld(true); f.pm.copy(p.mesh.matrixWorld).multiply(WEAP[p.kind].MI); f.grabT = 0; sfx.cengkeram(); feed(say("pickup", f, null, { p: PROPS[p.kind].name })); };
   // -------- dikendalikan pemain --------
   const inp = { x: 0, z: 0, q: null, guard: false };
@@ -899,7 +947,7 @@
             if (zap) { damage(o, dmg * (tangkis ? 0.4 : 1), f, { big: true, dir }); if (isUp(o) && o.state !== "down") { o.state = "stun"; o.stunT = 1.8; o.zap = 1.1; o.t = 0; } }
             else { if (!tangkis) { fall(o, dir, W.style === "berat" ? 2.6 : 4.4, W.style === "berat" ? 0.4 : 2.6, { head: 6, headUp: W.style === "berat" ? -5 : 1 }); down(o, 1.15); } damage(o, dmg * (tangkis ? 0.4 : 1), f, { big: true, dir }); if (spray) for (let i = 0; i < 12; i++) later(i * 0.04, () => bits.put("debu", P.x, P.y, P.z, 5, { color: "#ffffff", size: 3, life: 1.4, speed: 3 })); }
             if (f.human) KA.event("brawl_combo", 0);
-          } else { if (o && o.human && o.guard && dist(f, o) < 3) { sfx.parry(); popText(o.x, A.fy + 4.6, o.z, "TANGKIS PAS!", "#8fe0ff", 3); S.slowT = 0.4; S.slowK = 0.35; KA.event("brawl_parry", 1); dropProp(f); f.state = "stun"; f.stunT = 1.2; f.t = 0; break; } sfx.whiff(); if (W.style === "berat" && f.prop) { const X = f.x + Math.sin(f.a) * 1.5, Z = f.z + Math.cos(f.a) * 1.5; shake(0.35); sfx.slam(); dust(X, Z, 8); } }
+          } else { if (o && o.human && o.guard && dist(f, o) < 3) { sfx.parry(); popText(o.x, A.fy + 4.6, o.z, "TANGKIS PAS!", "#8fe0ff", 3); if (S.cine) S.slowT = 0.4; S.slowK = 0.35; KA.event("brawl_parry", 1); dropProp(f); f.state = "stun"; f.stunT = 1.2; f.t = 0; break; } sfx.whiff(); if (W.style === "berat" && f.prop) { const X = f.x + Math.sin(f.a) * 1.5, Z = f.z + Math.cos(f.a) * 1.5; shake(0.35); sfx.slam(); dust(X, Z, 8); } }
         }
         if (f.t >= tw + ts + 0.42) { f.state = "free"; f.swung = false; f.think = 0.35; }
         break;
@@ -919,16 +967,16 @@
         const s = f.spot, k = clamp(f.t / 0.5, 0, 1); f.y = s.h * (k * k * (3 - 2 * k)); const o = chooseTarget(f); f.target = o; if (o) f.a = Math.atan2(o.x - f.x, o.z - f.z);
         if (f.t >= 1.05) {
           f.state = "air"; f.airDmg = 0; sfx.whoosh(1.3); if (!o) { f.vx = f.vz = 0; f.vy = 2; f.diving = false; break; }
-          const T = 0.78; f.vx = (o.x - f.x) / T; f.vz = (o.z - f.z) / T; f.vy = -s.h / T + 0.5 * 22 * T; f.diving = true; f.diveTarget = o; S.slowT = 0.5; S.slowK = 0.45; S.hype = 1; feed(say("dive", f, o, { s: s.name }), true);
+          const T = 0.78; f.vx = (o.x - f.x) / T; f.vz = (o.z - f.z) / T; f.vy = -s.h / T + 0.5 * 22 * T; f.diving = true; f.diveTarget = o; if (S.cine) S.slowT = 0.5; S.slowK = 0.45; S.hype = 1; feed(say("dive", f, o, { s: s.name }), true);
         }
         break;
       }
       case "grabbed": if (f.human && f.by && f.by.grab && f.mash > 5 && f.by.t < 0.6 && f.by.grab.kind !== "choke") { const b = f.by; f.mash = 0; b.grab = null; b.state = "stun"; b.stunT = 0.6; f.state = "down"; f.downT = 0.25; f.m.pins.length = 0; popText(f.x, A.fy + 4.4, f.z, "LEPAS!", "#8fe0ff", 2.8); } break;
       case "grab": stepGrab(f, dt); break;
       case "frozen": break;
-      case "kerja": if (!S.ev || S.ev.k !== "bos") { f.state = "free"; } break;
+      case "kerja": if (!S.ev || (S.ev.k !== "bos" && S.ev.k !== "ultah")) { f.state = "free"; } break;
       case "elus": { const E = S.ev; if (!E || E.k !== "kucing") { f.state = "free"; break; } const d2 = walkToward(f, E.x, E.z, 0.9, speedOf(f), dt, false); if (d2 < 1.2 && !f.petT) f.petT = 0.001; if (f.petT) { f.petT += dt; if (f.petT > 1.6) { f.petT = 0; f.state = "free"; f.hp = Math.min(100, f.hp + 5); popText(f.x, A.fy + 4.2, f.z, "PUS PUS~ ❤", "#ff9ec0", 2); feed(`${f.c.name} berhenti tarung buat ngelus kucing. Damai sejenak. 🐈`, false); KA.event("kucing", 1); sfx.meow(); } } if (f.t > 7) { f.state = "free"; f.petT = 0; } break; }
-      case "thr": { const e2 = f.envT; if (!e2 || e2.taken || !S.ev || S.ev.k !== "thr" || f.t > 5) { f.state = "free"; break; } walkToward(f, e2.b.p.x, e2.b.p.z, 0.3, speedOf(f) * 1.35, dt, false); break; }
+      case "thr": { const e2 = f.envT; if (!e2 || e2.taken || !S.ev || (S.ev.k !== "thr" && S.ev.k !== "gorengan") || f.t > 5) { f.state = "free"; break; } walkToward(f, e2.b.p.x, e2.b.p.z, 0.3, speedOf(f) * 1.35, dt, false); break; }
       case "tapa": if (f.t > 0.9) { f.state = "free"; f.think = 0.2; } break;
       case "nasihat": { const o = f.nsh; if (o) f.a += clamp(wrapA(Math.atan2(o.x - f.x, o.z - f.z) - f.a), -6 * dt, 6 * dt); if (f.t > 2.6) { f.state = "free"; f.think = 0.2; if (o && o.state === "dengar") { o.state = "stun"; o.stunT = 0.8; o.t = 0; o.sta = Math.max(0, o.sta - 40); o.sigCharge = Math.max(0, o.sigCharge - 50); popText(o.x, A.fy + 4.4, o.z, "TERHARU...", "#bfe0ff", 1.8); } } break; }
       case "dengar": if (f.t > 3) { f.state = "free"; } break;
@@ -1124,7 +1172,7 @@
     if (S.phase === "fight") {
       if (S.zw && (S.zw.by.state !== "zw" || (S.zw.lt = (S.zw.lt || 0) + dt) > 3.4)) { const by = S.zw.by; S.zw = null; document.body.classList.remove("beku"); S.f.forEach((x) => { if (x.state === "frozen") { x.state = "free"; x.think = 0.3; } }); if (by.state === "zw") { by.state = "free"; by.act = null; } }
       if (S.ride && (S.ride.f.state !== "ram" || S.ride.t > 5)) endRide();
-      if (!S.zw && !(S.ev && S.ev.k === "bos")) S.clock -= dt; stepEvent(dt); if (S.slipT > 0) S.slipT -= dt; S.f.forEach((f) => stepFighter(f, dt)); separate(); stepProps(dt); stepProjs(dt);
+      if (!S.zw && !(S.ev && (S.ev.k === "bos" || S.ev.k === "ultah"))) S.clock -= dt; stepEvent(dt); if (S.slipT > 0) S.slipT -= dt; S.f.forEach((f) => stepFighter(f, dt)); separate(); stepProps(dt); stepProjs(dt);
       if (S.clock <= 0 && S.phase === "fight") {
         if (ffa()) { const left = S.f.filter(isUp); S.phase = "end"; announce("WAKTU HABIS!", 1.4); const w = left.reduce((a, b) => (b.hp > a.hp ? b : a), left[0]); later(1.6, () => endFight(w, "Tawuran", "Nyawa paling banyak waktu habis")); }
         else if (!S.f.some((f) => f.state === "down" && f.counting)) endRound();
@@ -1143,7 +1191,7 @@
   }
 
   // ================= kejadian tak terduga di tengah tarung =================
-  const EVN = { bos: "Bos datang", alarm: "Alarm kebakaran", gelap: "Mati lampu", paket: "Paket nyasar", kucing: "Kucing kantor", thr: "THR cair" };
+  const EVN = { bos: "Bos datang", alarm: "Alarm kebakaran", gelap: "Mati lampu", paket: "Paket nyasar", kucing: "Kucing kantor", thr: "THR cair", ngepel: "OB ngepel", gorengan: "Gorengan datang", wifi: "WiFi mati", printer: "Printer ngamuk", ultah: "Ulang tahun" };
   let lamps = null, warnRing = null;
   function evInit() {
     lamps = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xfff1d6, 0, 14, 1.6); scene.add(l); return l; });
@@ -1164,6 +1212,19 @@
     else if (k === "gelap") { E.dur = 6; E.save = [st.sun.intensity, st.hemi.intensity, st.rim.intensity, renderer.toneMappingExposure]; E.env0 = Real.SOLID.envMapIntensity; beep(80, 0.5, "square", 0.15, -40); announce("MATI LAMPU!", 1.1); feed("Mati lampu! Penonton nyalakan senter HP... tarung jalan terus! 🔦", true); }
     else if (k === "paket") { E.n = 0; E.next = 0; feed("Kurir salah alamat! Ada paket jatuh dari atas! 📦", true); popText(0, A.fy + 6, 0, "AWAS ATAS!", "#ff5a4a", 3); }
     else if (k === "kucing") { const z0 = rand(-A.half * 0.5, A.half * 0.5), side = Math.random() < 0.5 ? 1 : -1; E.c = Real.model("kucing"); E.c.scale.setScalar(1.35); world.add(E.c); E.x = -side * (A.half + 0.6); E.z = z0; E.dx = side; E.dz = rand(-0.2, 0.2); E.pet = 0; sfx.meow(); feed("Kucing kantor nyelonong masuk arena! 🐈", true); popText(E.x, A.fy + 2.5, E.z, "MEONG~", "#ffd84a", 2); }
+    else if (k === "ngepel") { E.dur = 9; S.slipT = 9; E.cones = [];
+      for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + rand(0, 1), r = A.half * 0.75, c = Real.model("kerucut"); c.position.set(Math.cos(a) * r, A.fy, Math.sin(a) * r); world.add(c); E.cones.push(c); const sg = sign("LANTAI BASAH", "#ffd84a", "#2b1d0c", 1.3, 0.3, { one: 1 }); sg.position.set(0, 1.25, 0); sg.rotation.y = rand(0, 6); c.add(sg); }
+      for (let i = 0; i < 9; i++) decal("air", rand(-A.half + 1, A.half - 1), rand(-A.half + 1, A.half - 1), rand(0.9, 1.6)); beep(520, 0.25, "sine", 0.05);
+      announce("<small>Permisi, mas...</small>OB NGEPEL!", 1.2); feed("OB ngepel di tengah tarung. Lantai basah, awas kepleset! 🧹", true); }
+    else if (k === "gorengan") { E.env = []; announce("<small>Dari pantri</small>GORENGAN DATANG!", 1.2); feed("OB bawa gorengan anget! Rebutan bakwan! 🍤", true);
+      for (let i = 0; i < 4; i++) { const g2 = Real.model("gorengan"); g2.traverse((o) => (o.castShadow = true)); g2.position.set(rand(-A.half + 1, A.half - 1), A.fy + 7 + i, rand(-A.half + 1, A.half - 1)); world.add(g2); const bd = bodies.add(g2, { v: new V3(0, -1, 0), w: new V3(rand(-3, 3), rand(-3, 3), rand(-3, 3)), life: 14, junk: 1, mass: 0.3 }); E.env.push({ m: g2, b: bd, taken: 0 }); } }
+    else if (k === "wifi") { E.dur = 3.5; announce("<small>Router mati</small>WIFI PUTUS!", 1.2); feed("WiFi kantor putus! Semua kesal, emosinya dilampiaskan di ring. 📶❌", true); beep(220, 0.35, "sawtooth", 0.06); beep(165, 0.45, "sawtooth", 0.06, 0, 0.3);
+      S.f.forEach((f) => { if (!isUp(f)) return; f.sigCharge = Math.min(100, (f.sigCharge || 0) + 30); f.sta = Math.min(100, f.sta + 20); popText(f.x, A.fy + 4.3, f.z, pick(["KESAL!", "ARGH!", "LOADING..."]), "#ff5a4a", 1.8); }); S.hype = Math.min(1, S.hype + 0.4); }
+    else if (k === "printer") { E.dur = 5; E.side = Math.random() < 0.5 ? 1 : -1; E.z0 = rand(-A.half * 0.4, A.half * 0.4); E.hit = 0; announce("<small>Kertas macet</small>PRINTER NGAMUK!", 1.2); feed("Printer ngamuk, kertas beterbangan ke ring! 🖨️", true); }
+    else if (k === "ultah") { E.dur = 4.5; const f0 = pick(up); E.who = f0; announce(`<small>Ssst, ada kue!</small>HAPPY BIRTHDAY ${f0.c.name.toUpperCase()}!`, 1.4); feed(`Ternyata hari ini ${f0.c.name} ulang tahun! Tarung berhenti, semua nyanyi. 🎂`, true); KA.fx("cash");
+      [0, 0.22, 0.44, 0.8, 1.05, 1.3].forEach((d, i) => beep([523, 523, 587, 523, 698, 659][i], 0.3, "triangle", 0.06, 0, d));
+      E.cake = grp(B(0.7, 0.32, 0.7, 0xf4e6cf, 0, 0.16, 0, { r: 0.8 }), B(0.72, 0.06, 0.72, 0xd6457a, 0, 0.33, 0, { r: 0.6 }), B(0.04, 0.18, 0.04, 0x6fb7ff, 0, 0.45, 0), B(0.05, 0.07, 0.05, 0xffc44a, 0, 0.58, 0, { e: 1 })); E.cake.position.set(f0.x, A.fy + 2.2, f0.z); world.add(E.cake);
+      S.f.forEach((f) => { if (!isUp(f) || f.m.rag || ["down", "swim", "air", "perch", "grabbed"].includes(f.state)) return; if (f.grab) releaseGrab(f); dropProp(f); f.state = "kerja"; f.t = rand(0, 0.3); f.act = null; f.a = Math.atan2(f0.x - f.x, f0.z - f.z) || f.a; }); }
     else if (k === "thr") { E.env = []; announce("<small>Pengumuman HRD</small>THR CAIR!", 1.3); feed("THR cair! Amplop berjatuhan, rebutan! 💸", true); KA.fx("cash"); for (let i = 0; i < 5; i++) { const g2 = grp(B(0.62, 0.05, 0.36, 0xc9282e, 0, 0, 0, { r: 0.5, b: 0.01 }), B(0.2, 0.06, 0.37, 0xe8c25a, 0, 0, 0, { m: 0.8, r: 0.3, b: 0.01 })); g2.traverse((o) => (o.castShadow = true)); g2.position.set(rand(-A.half + 1, A.half - 1), A.fy + 8 + i, rand(-A.half + 1, A.half - 1)); world.add(g2); const bd = bodies.add(g2, { v: new V3(0, -1, 0), w: new V3(rand(-3, 3), rand(-3, 3), rand(-3, 3)), life: 14, junk: 1, mass: 0.3 }); E.env.push({ m: g2, b: bd, taken: 0 }); } }
   }
   function endEvent() {
@@ -1173,6 +1234,9 @@
     if (E.k === "gelap" && E.save) { [st.sun.intensity, st.hemi.intensity, st.rim.intensity, renderer.toneMappingExposure] = E.save; Real.SOLID.envMapIntensity = E.env0; lamps.forEach((l) => (l.intensity = 0)); }
     if (E.k === "paket") warnRing.visible = false;
     if (E.k === "kucing" && E.c) { world.remove(E.c); S.f.forEach((f) => { if (f.state === "elus") { f.state = "free"; } }); }
+    if (E.k === "ngepel" && E.cones) E.cones.forEach((c) => world.remove(c));
+    if (E.k === "ultah") { if (E.cake) world.remove(E.cake); S.f.forEach((f) => { if (f.state === "kerja") { f.state = "free"; f.think = rand(0.1, 0.4); } }); }
+    if (E.k === "gorengan") { E.env.forEach((e2) => { if (!e2.taken) { bodies.remove(e2.b); world.remove(e2.m); } }); S.f.forEach((f) => { if (f.state === "thr") f.state = "free"; }); }
     if (E.k === "thr") { E.env.forEach((e2) => { if (!e2.taken) { bodies.remove(e2.b); world.remove(e2.m); } }); S.f.forEach((f) => { if (f.state === "thr") f.state = "free"; }); }
   }
   function stepEvent(dt) {
@@ -1202,6 +1266,22 @@
       const c = E.c, petted = S.f.some((f) => f.state === "elus" && f.t > 0.4); if (!petted) { E.x += E.dx * 1.6 * dt; E.z += E.dz * 1.6 * dt; } c.position.set(E.x, ground(E.x, E.z) + Math.abs(Math.sin(E.t * 9)) * (petted ? 0 : 0.05), E.z); c.rotation.set(0, Math.atan2(E.dx, E.dz), 0);
       if (!E.asked && Math.abs(E.x) < A.half - 1) { E.asked = 1; const cand = S.f.filter((f) => isUp(f) && !f.human && ["free", "punch", "fetch", "reach", "stun"].includes(f.state) && !f.m.rag).sort((a, b) => Math.hypot(a.x - E.x, a.z - E.z) - Math.hypot(b.x - E.x, b.z - E.z)).slice(0, 2); cand.forEach((f, i) => { if (i && Math.random() < 0.5) return; if (S.cine) { S.cineT = 1.6; S.cineX = E.x; S.cineZ = E.z; S.cineY = 1; S.cineYaw = S.yaw; } f.state = "elus"; f.t = 0; f.act = null; dropProp(f); }); }
       if (Math.abs(E.x) > A.half + 1.2 || E.t > 16) endEvent();
+    } else if (E.k === "ngepel") {
+      if (E.t > E.dur) { endEvent(); feed("Lantai sudah kering. Aman lagi.", false); }
+    } else if (E.k === "wifi") {
+      if (E.t > E.dur) { endEvent(); feed("WiFi nyambung lagi... tapi emosinya masih kebawa. 😤", false); }
+    } else if (E.k === "printer") {
+      const x0 = E.side * (A.half + 0.5); for (let i = 0; i < 2; i++) bits.put("kertas", x0, A.fy + 1.6, E.z0 + rand(-1, 1), 2, { speed: 1.5, up: 1, life: 2.2, color: ["#ffffff", "#f1efe6"] });
+      if ((E.beep = (E.beep || 0) - dt) < 0) { E.beep = 0.18; beep(rand(300, 420), 0.08, "square", 0.03); }
+      if (!E.hit && E.t > 1.5) { const f = S.f.filter((x) => isUp(x) && x.m.g.visible && !x.m.rag && !["ram", "tikus", "swim", "down"].includes(x.state)).sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0))[0]; if (f) { E.hit = 1; damage(f, 5, null, { dir: new V3(-E.side, 0, 0) }); f.state = "stun"; f.stunT = 0.9; popText(f.x, A.fy + 4.3, f.z, "KENA RIM KERTAS!", "#f4ead8", 2); feed(`Satu rim kertas melayang ke muka ${f.c.name}! 📄`, true); sfx.hantam("kardus", false); } }
+      if (E.t > E.dur) endEvent();
+    } else if (E.k === "ultah") {
+      if (E.cake) E.cake.rotation.y += dt; if (Math.random() < dt * 8) bits.put("kertas", rand(-A.half, A.half), A.fy + 7, rand(-A.half, A.half), 2, { speed: 0.5, up: -0.5, life: 4, color: ["#ff5a7a", "#ffd84a", "#5cc0ff", "#7cf08a"] });
+      if (E.t > E.dur) { const w = E.who; endEvent(); if (w && isUp(w)) { w.hp = Math.min(100, w.hp + 10); w.sigCharge = Math.min(100, (w.sigCharge || 0) + 40); popText(w.x, A.fy + 4.4, w.z, "+KADO!", "#5cf08a", 2); } announce("TIUP LILIN... HAJAR!", 1.0); feed("Selesai nyanyi, langsung lanjut gelut! 🔔", true); crowdRoar(1.4); S.hype = 1; }
+    } else if (E.k === "gorengan") {
+      E.env.forEach((e2) => { if (e2.taken || !e2.b || e2.b.p.y > A.fy + 1.2) return; const f = S.f.find((x) => isUp(x) && x.m.g.visible && !x.m.rag && Math.hypot(x.x - e2.b.p.x, x.z - e2.b.p.z) < 0.85); if (f) { e2.taken = 1; bodies.remove(e2.b); world.remove(e2.m); f.hp = Math.min(100, f.hp + 5); f.sta = Math.min(100, f.sta + 30); popText(f.x, A.fy + 4.4, f.z, "+BAKWAN!", "#ffd84a", 2); feed(`${f.c.name} nyomot gorengan. Kriuk! 🍤`, false); if (f.state === "thr") f.state = "free"; } });
+      S.f.forEach((f) => { if (f.human || !isUp(f) || f.state !== "free" || f.prop || Math.random() > dt * 1.5) return; const e2 = E.env.filter((x) => !x.taken && x.b.p.y < A.fy + 1.2).sort((a, b) => Math.hypot(a.b.p.x - f.x, a.b.p.z - f.z) - Math.hypot(b.b.p.x - f.x, b.b.p.z - f.z))[0]; if (e2) { f.state = "thr"; f.t = 0; f.envT = e2; } });
+      if (E.env.every((x) => x.taken) || E.t > 12) endEvent();
     } else if (E.k === "thr") {
       if (E.t < 2.5) bits.put("kertas", rand(-A.half, A.half), A.fy + 8, rand(-A.half, A.half), 3, { speed: 0.6, up: -0.5, life: 5, color: ["#3aa564", "#5cc07e", "#e8c25a"] });
       E.env.forEach((e2) => { if (e2.taken || !e2.b || e2.b.p.y > A.fy + 1.2) return; const f = S.f.find((x) => isUp(x) && x.m.g.visible && !x.m.rag && Math.hypot(x.x - e2.b.p.x, x.z - e2.b.p.z) < 0.85); if (f) { e2.taken = 1; bodies.remove(e2.b); world.remove(e2.m); f.hp = Math.min(100, f.hp + 8); f.sta = Math.min(100, f.sta + 40); f.sigCharge = Math.min(100, f.sigCharge + 25); KA.fx("cash"); popText(f.x, A.fy + 4.4, f.z, "+THR!", "#5cf08a", 2.2); feed(`${f.c.name} dapat amplop THR! Langsung semangat. 💸`, false); if (f.state === "thr") f.state = "free"; } });
@@ -1251,6 +1331,34 @@
   const P0 = Real.POSE0(), KEYS = Object.keys(P0), T9 = {}, WP = new V3(), WQ = new Q4(), WE = new THREE.Euler(), WS = new V3(1, 1, 1), WM = new THREE.Matrix4(), wv = new V3();
   const back = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, snap = (t) => { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); };
   const lp = (o, p) => { const s = Math.sin(o.a), c = Math.cos(o.a), dx = p.x - o.x, dz = p.z - o.z; return [dx * c - dz * s, p.y - A.fy, dx * s + dz * c]; };
+  // cedera: pincang, tangan turun, sesekali pegang benjol / perut / tangan yang sakit
+  function injPose(f, q, dt, t, mv) {
+    const I = f.inj, st = f.state, free = st === "free" && !f.guard;
+    const lg = I.leg[0] > I.leg[1] ? 0 : 1, L = I.leg[lg];
+    if (L > 8 && (st === "free" || st === "fetch")) {
+      const k = Math.min(1, (L - 8) / 22), a = f.ph + lg * Math.PI, plant = Math.max(0, -Math.cos(a));
+      q["f" + lg + "y"] *= 1 - 0.6 * k; q["f" + lg + "z"] *= 1 - 0.4 * k; q["t" + lg] *= 0.5;
+      q.py -= plant * 0.09 * k * Math.max(0.3, mv); q.pr += (lg ? 1 : -1) * plant * 0.08 * k; q.cr -= (lg ? 1 : -1) * plant * 0.06 * k;
+    }
+    for (let i = 0; i < 2; i++) if (I.arm[i] > 12 && st === "free") { const k = Math.min(1, (I.arm[i] - 12) / 20); q["h" + i + "y"] -= 0.55 * k; q["h" + i + "z"] -= 0.2 * k; q["h" + i + "x"] += (i ? 0.12 : -0.12) * k; }
+    if (f.holdT > 0) {
+      f.holdT -= dt; if (!free) { f.holdT = 0; return; }
+      const w = Math.sin(t * 9) * 0.02;
+      if (f.holdK === "head") { q.h1x = 0.16; q.h1y = 3.28 + w; q.h1z = 0.28; q.hp = 0.25; q.hr = -0.15; q.cp += 0.08; }
+      else if (f.holdK === "body") { q.h0x = -0.08; q.h0y = 1.95 + w; q.h0z = 0.42; q.h1x = 0.1; q.h1y = 2.0; q.h1z = 0.4; q.cp += 0.35; q.pp += 0.12; q.hp = 0.3; }
+      else if (f.holdK === "leg") { const i = I.leg[0] > I.leg[1] ? 0 : 1; q["h" + i + "x"] = i ? 0.3 : -0.3; q["h" + i + "y"] = 1.15 + w; q["h" + i + "z"] = 0.3; q.cp += 0.45; q.pp += 0.2; q.hp = 0.35; }
+      else if (f.holdK === "arm") { const i = I.arm[0] > I.arm[1] ? 0 : 1, j = 1 - i; q["h" + i + "x"] = i ? 0.25 : -0.25; q["h" + i + "y"] = 2.0; q["h" + i + "z"] = 0.45; q["h" + j + "x"] = i ? 0.12 : -0.12; q["h" + j + "y"] = 2.05 + w; q["h" + j + "z"] = 0.5; q.hp = 0.3; }
+      return;
+    }
+    f.injT -= dt;
+    if (f.injT <= 0 && free && !f.human) {
+      f.injT = rand(4, 8); const c = [["head", I.head - 18], ["body", I.body - 12], ["leg", Math.max(I.leg[0], I.leg[1]) - 14], ["arm", Math.max(I.arm[0], I.arm[1]) - 12]].filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
+      if (c.length && Math.random() < 0.7) {
+        f.holdK = c[0][0]; f.holdT = 1.3; const N = f.c.name;
+        if (S.gt - S.lastFeed > 3 && Math.random() < 0.45) feed(pick({ head: [`${N} pegang benjol di kepalanya. Aduh...`, `${N} usap-usap jidat, benjolnya makin gede.`], body: [`${N} pegang perut, mules kena pukulan tadi.`, `${N} nahan perut sambil meringis.`], leg: [`${N} jalan pincang, kakinya kena terus.`, `${N} pijat-pijat paha sebentar.`], arm: [`${N} kibas-kibas tangan, kesemutan habis nangkis.`, `${N} pegangi lengannya yang ngilu.`] }[f.holdK]));
+      }
+    }
+  }
   function animate(f, dt, t, ref) {
     const m = f.m, p = m.pose, q = T9; if (f.gone && !m.rag) return;
     if (f.state === "frozen") { m.pos.set(f.x, A.fy + f.y, f.z); m.yaw = f.a; Real.draw(m, 0); if (f.tag) { const hd = m.pts[ID.HD]; f.tag.position.set(hd.x, hd.y + 0.98, hd.z); } return; }
@@ -1297,6 +1405,7 @@
       if (f.dk === "chat") { q.hp = 0.5; q.h0x = -0.08; q.h1x = 0.08; q.h0y = q.h1y = 2.75; q.h0z = q.h1z = 0.55; q.hr = Math.sin(t * 2) * 0.1; }
       else if (f.dk === "pusing") { const w = t * 3; q.h0x = -0.32; q.h1x = 0.32; q.h0y = q.h1y = 3.25; q.h0z = q.h1z = 0.1; q.pr = Math.sin(w) * 0.08; q.cr = Math.sin(w + 1) * 0.1; q.hp = 0.25; q.py = -0.12; }
       else { q.cp = 0.45; q.pp = 0.15; q.py = -0.2; q.h1x = 0.32; q.h1y = 1.4; q.h1z = -0.3; q.h0x = -0.4; q.h0y = 1.9; q.h0z = 0.5; q.hp = 0.3; }
+    } else if (st2 === "kerja" && S.ev && S.ev.k === "ultah") { const cl = Math.abs(Math.sin(t * 8 + f.i)); q.cy = q.pyw = 0; q.cp = 0.05; q.hp = -0.15; q.hy = Math.sin(t * 1.3 + f.i) * 0.3; q.h0x = -0.06 - cl * 0.2; q.h1x = 0.06 + cl * 0.2; q.h0y = q.h1y = 2.3; q.h0z = q.h1z = 0.5; q.f0x = -0.18; q.f1x = 0.18; q.f0z = q.f1z = 0; rate = 14;
     } else if (st2 === "kerja") { const ty = Math.sin(t * 26 + f.i) * 0.025; q.cy = q.pyw = 0; q.cp = 0.25; q.hp = 0.35; q.hy = Math.sin(t * 0.7 + f.i) * 0.25; q.h0x = -0.2; q.h1x = 0.2; q.h0y = 1.95 + ty; q.h1y = 1.95 - ty; q.h0z = q.h1z = 0.62; q.f0x = -0.18; q.f1x = 0.18; q.f0z = q.f1z = 0; rate = 12;
     } else if (st2 === "elus" && f.petT) { q.py = -0.85; q.pp = 0.5; q.cp = 0.45; q.hp = 0.5; q.f0z = 0.35; q.f1z = -0.15; q.h0y = 1.3; q.h0x = -0.3; q.h0z = 0.6; q.h1x = 0.1 + Math.sin(t * 7) * 0.12; q.h1y = 0.65; q.h1z = 0.85; q.cy = q.pyw = 0; rate = 12;
     } else if (st2 === "tikus") { q.py = -0.5; q.pp = 0.6; q.cp = 0.3; q.h0y = q.h1y = 1.4; q.h0z = q.h1z = 0.7; rate = 25;
@@ -1348,6 +1457,7 @@
     if (f.hkMesh) { const a = m.pts[ID.AL], b = m.pts[ID.AR]; f.hkMesh.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 - 0.1, (a.z + b.z) / 2); f.hkMesh.rotation.set(0, f.a + Math.PI, 0); }
     if (f.lobMesh && f.sig && f.sig.kick) { { const ft = m.pts[ID.FR]; f.lobMesh.position.set(ft.x + Math.sin(f.a) * 0.35, Math.max(ft.y, A.fy + 0.32), ft.z + Math.cos(f.a) * 0.35); } }
     else if (f.lobMesh) { const h = m.pts[ID.AR]; f.lobMesh.position.copy(h); f.lobMesh.position.y += f.sig.sig === "cat" ? 0 : 0.15; f.lobMesh.rotation.y = f.a; }
+    if (!ref && f.inj && isUp(f)) injPose(f, q, dt, t, mv);
     const kr = 1 - Math.exp(-rate * dt); for (const k of KEYS) p[k] += (q[k] - p[k]) * kr;
     Real.draw(m, dt);
     if (ref) return;
@@ -1430,13 +1540,14 @@
   function renderOpts() {
     document.querySelectorAll("[data-rounds]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.rounds === S.rounds));
     document.querySelectorAll("[data-lv]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.lv === S.level));
-    $("opt-blood").setAttribute("aria-pressed", S.blood); $("opt-ev").setAttribute("aria-pressed", S.events); $("opt-cine").setAttribute("aria-pressed", S.cine);
+    $("opt-blood").setAttribute("aria-pressed", S.blood); $("opt-ev").setAttribute("aria-pressed", S.events); $("opt-cine").setAttribute("aria-pressed", S.cine); $("c-cine").setAttribute("aria-pressed", S.cine);
   }
   document.querySelectorAll("[data-rounds]").forEach((b) => b.onclick = () => { S.rounds = +b.dataset.rounds; store.set("rk_rounds", S.rounds); sfx.click(); renderOpts(); });
   document.querySelectorAll("[data-lv]").forEach((b) => b.onclick = () => { S.level = +b.dataset.lv; store.set("rk_level", S.level); sfx.click(); renderOpts(); });
   $("opt-blood").onclick = () => { S.blood = !S.blood; store.set("rk_blood", S.blood); renderOpts(); sfx.click(); };
   $("opt-ev").onclick = () => { S.events = !S.events; store.set("rk_events", S.events); renderOpts(); sfx.click(); };
-  $("opt-cine").onclick = () => { S.cine = !S.cine; store.set("rk_cine", S.cine); renderOpts(); sfx.click(); };
+  const togCine = () => { S.cine = !S.cine; store.set("rk_cine", S.cine); if (!S.cine) S.cineT = S.slowT = 0; renderOpts(); sfx.click(); if (S.phase !== "menu") feed(S.cine ? "🔍 Zoom jurus: NYALA" : "🔍 Zoom jurus: MATI"); };
+  $("opt-cine").onclick = togCine; $("c-cine").onclick = togCine;
   document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => { sfx.click(); const g = b.dataset.go; if (g === "duel" || g === "ffa" || g === "main") openPick(g); else if (g === "tour") openTour(); else if (g === "raja") openRaja(); else openWallet(); });
 
   // ---------- pilih arena & petinju ----------
@@ -1725,7 +1836,7 @@
   }
   function fillCrowd(exclude) { const pool = CREW.filter((c) => !exclude.includes(c)), order = shuffle(pool.length ? pool : CREW), s = KA.lowGfx() ? seats.filter((q, i) => i % 2) : seats; crowd.set(s.map((q, i) => ({ c: order[i % order.length], x: q.x, y: q.y, z: q.z, face: q.face }))); }
   function startMatch(mode, list, arenaId, self) {
-    clearFight(); S.mode = mode; buildArena(arenaId); S.f = list.map((c, i) => makeFighter(c, i));
+    clearFight(); S.mode = mode; buildArena(arenaId); CREW.forEach((c) => Real.heal(c)); S.f = list.map((c, i) => makeFighter(c, i));
     if (self) { S.me = S.f[0]; S.me.human = true; S.me.sigCharge = 40; if (S.ladder) { const o = S.f[1], k = S.ladder.i / Math.max(1, S.ladder.list.length - 1); o.st = Object.assign({}, o.st, { power: o.st.power + k * 2.5, speed: o.st.speed + k * 1.5 }); } }
     const n = S.f.length, r = mode === "duel" ? 2.6 : Math.min(A.half - 1, 1.2 + n * 0.5);
     S.f.forEach((f, i) => { const ang = (i / n) * TAU + Math.PI * 0.75; f.x = f.lx = Math.cos(ang) * r; f.z = f.lz = Math.sin(ang) * r; f.a = Math.atan2(-f.x, -f.z); f.target = S.f[(i + 1) % n]; animate(f, 0.016, 0); });

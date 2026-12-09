@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b2a55">
+<title>Balap Tamiya Kantor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Silkscreen&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kantor.css">
+<style>
+body { background: #1b2a55; }
+canvas#game { image-rendering: auto; }
+.btn.ghost { color: var(--ink); }
+.board { position: fixed; z-index: 5; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: #14182b; color: #fff; border: 4px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); font-family: var(--pix); min-width: min(380px, calc(100vw - 120px)); overflow: hidden; }
+.board .hd { display: flex; justify-content: space-between; gap: 10px; background: var(--sun); color: var(--ink); padding: 2px 10px; font-size: 14px; }
+.board .row { display: grid; grid-template-columns: 22px 30px 1fr auto 62px; align-items: center; gap: 6px; padding: 3px 8px; font-size: 13px; transition: background .3s; }
+.board .row + .row { border-top: 2px solid rgba(255,255,255,.12); }
+.board .row.out { opacity: .5; text-decoration: line-through; }
+.board .row.fin { background: rgba(92,240,138,.18); }
+.board .pos { color: var(--sun); font-size: 16px; }
+.board img { width: 28px; height: 34px; object-fit: cover; border-radius: 50%; border: 2px solid #fff; background: #fff; }
+.board .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board .sw { width: 12px; height: 12px; border-radius: 3px; border: 2px solid #fff; display: inline-block; margin-right: 4px; vertical-align: -1px; }
+.board .lp { font-size: 12px; opacity: .85; }
+.board .gap { text-align: right; font-size: 12px; color: #9fe3ff; }
+.racers { display: grid; gap: 10px; width: 100%; max-width: 680px; }
+.racer { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 18px; padding: 8px 10px; box-shadow: 0 4px 0 var(--ink); }
+.racer img { width: 60px; height: 72px; object-fit: cover; border-radius: 50%; border: 3px solid var(--ink); background: #fff; }
+.racer b { font-size: 19px; }
+.racer .car { font-size: 13px; font-weight: 600; opacity: .8; }
+.racer .sp { font-size: 13px; font-weight: 600; color: #8a3a00; margin-top: 2px; }
+.bars { display: grid; grid-template-columns: auto 1fr; gap: 1px 8px; font-size: 11px; font-weight: 700; margin-top: 4px; align-items: center; }
+.bars i { display: block; height: 7px; border-radius: 9px; background: #e5dcc4; overflow: hidden; }
+.bars i::after { content: ""; display: block; height: 100%; width: var(--v); background: var(--c, #2f6fe0); }
+.racer .lane { font-family: var(--pix); font-size: 13px; color: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: 2px 8px; text-align: center; }
+.heats { font-size: 15px; font-weight: 600; margin: 0 0 10px; text-align: center; max-width: 620px; line-height: 1.5; }
+.heats b { color: var(--sun); }
+.load { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: #1b2a55; color: #fff3d6; font-family: var(--pix); font-size: 22px; transition: opacity .5s; }
+.load.out { opacity: 0; pointer-events: none; }
+.load i { display: block; width: 46px; height: 46px; margin: 0 auto 14px; border: 5px solid #fff3d6; border-top-color: var(--red); border-radius: 50%; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.lights { position: fixed; z-index: 8; left: 50%; top: 22%; transform: translateX(-50%); display: flex; gap: 12px; background: #14182b; border: 4px solid var(--ink); border-radius: 18px; padding: 10px 14px; box-shadow: 0 4px 0 var(--ink); }
+.lights i { width: 38px; height: 38px; border-radius: 50%; background: #3a1418; border: 3px solid #000; }
+.lights i.on { background: #ff3b30; box-shadow: 0 0 18px #ff3b30; }
+.lights.go i { background: #2fe06a; box-shadow: 0 0 18px #2fe06a; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Lintasan balap mini 4WD 3D di aula kantor"></canvas>
+<a class="back" href="index.html" id="back">◀ Menu</a>
+
+<section class="screen" id="s-title">
+  <h1>BALAP<br>TAMIYA</h1>
+  <p class="tag">Kejuaraan mini 4WD antar karyawan. Tiap orang punya mobil rakitan sendiri. Lintasan 3 jalur, ada jembatan pindah jalur, tanjakan lompat, dan tikungan maut. Mobil jalan sendiri; kamu tinggal nonton dan tebak juaranya!</p>
+  <div class="modes">
+    <button id="go-pick"><span class="ic">🏎️</span><span><b>Balap 3 Mobil</b><small>Pilih 3 pembalap, satu jalur seorang</small></span></button>
+    <button id="go-rand"><span class="ic">🎲</span><span><b>Balap Acak</b><small>Langsung kocok 3 pembalap</small></span></button>
+    <button id="go-gp"><span class="ic">🏆</span><span><b>Kejuaraan 9 Orang</b><small>3 babak penyisihan, pemenangnya ke final</small></span></button>
+  </div>
+  <div class="opts">
+    <span style="font-weight:700">Lap:</span>
+    <button class="chip" data-lap="3">3 lap</button><button class="chip" data-lap="6">6 lap</button><button class="chip" data-lap="9">9 lap</button>
+  </div>
+  <div class="opts">
+    <span style="font-weight:700">Lintasan:</span>
+    <button class="chip" data-lv="0">Santai</button><button class="chip" data-lv="1">Normal</button><button class="chip" data-lv="2">Ganas (sering course out)</button>
+  </div>
+  <p class="disclaimer">Taruhan pakai <b>Poin Kantor</b> bohongan (dompetnya sama dengan Ring Kantor & Tenis Kantor). Mobil dan lintasan desain sendiri, bukan produk asli.</p>
+</section>
+
+<section class="screen" id="s-pick" hidden>
+  <h2 id="pick-title">Pilih 3 pembalap</h2>
+  <div class="pick-grid" id="pick-grid"></div>
+  <div class="sticky">
+    <button class="btn ghost" id="pick-back">◀</button>
+    <button class="btn ghost" id="pick-rand">🎲 Acak</button>
+    <button class="btn" id="pick-ok">Lanjut ▶</button>
+  </div>
+</section>
+
+<section class="screen" id="s-bet" hidden>
+  <h2 id="bet-title">Garasi & Taruhan</h2>
+  <p class="heats" id="bet-heats" hidden></p>
+  <div class="racers" id="bet-racers"></div>
+  <div class="card" style="margin-top:10px">
+    <b>Siapa yang mau taruhan?</b> <small>Ketuk wajahmu, lalu pilih jagoan.</small>
+    <div class="who" id="bet-who"></div>
+    <div class="bets" id="bet-list"></div>
+  </div>
+  <div class="sticky">
+    <button class="btn ghost" id="bet-back">◀</button>
+    <button class="btn red" id="bet-go">Mulai Balap 🏁</button>
+  </div>
+</section>
+
+<div class="board" id="board" hidden>
+  <div class="hd"><span id="b-title">BALAP</span><span id="b-lap">LAP 1/6</span></div>
+  <div id="b-rows"></div>
+</div>
+<div class="feed" id="feed" hidden></div>
+<div class="ctrl" id="ctrl" hidden>
+  <button id="c-pause" aria-label="Jeda">⏸</button>
+  <button id="c-spd" aria-label="Kecepatan">1×</button>
+  <button data-cam="tv" aria-pressed="true" aria-label="Kamera TV" title="Kamera TV">📺</button><button data-cam="ikut" aria-label="Ikuti mobil" title="Ikuti mobil">🎥</button><button data-cam="atas" aria-label="Dari atas" title="Dari atas">🛰️</button>
+  <button id="c-next" aria-label="Ganti mobil yang diikuti">⇄</button>
+</div>
+
+<div class="modal" id="modal" hidden><div class="card" id="modal-card"></div></div>
+
+<section class="screen" id="s-result" hidden>
+  <img class="result-face" id="r-face" alt="">
+  <div class="big" id="r-big"></div>
+  <div class="how" id="r-how"></div>
+  <div class="card"><b>Hasil balapan</b><div class="bets" id="r-box"></div></div>
+  <div class="card" id="r-bets-wrap"><b>Hasil taruhan</b><div class="bets" id="r-bets"></div></div>
+  <div class="sticky">
+    <button class="btn" id="r-again">Lanjut</button>
+    <button class="btn ghost" id="r-menu">Menu</button>
+  </div>
+</section>
+
+<div class="err" id="err" hidden></div>
+<div class="load" id="load"><div><i></i>Merakit mobil…</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="characters.js"></script>
+<script src="arcade.js"></script>
+<script src="kantor3d.js"></script>
+<script src="models.js"></script>
+<script src="real3d.js"></script>
+<script src="tamiya.js"></script>
+</body>
+</html>

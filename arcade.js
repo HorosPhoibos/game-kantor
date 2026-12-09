@@ -125,6 +125,8 @@
     // klub tenis: bossa ringan
     tenis: { bpm: 124, root: 48, chords: [[0, "M"], [-3, "d"], [2, "m"], [-5, "d"]], kick: P("x..x x..x x..x x..x"), rim: P("x..x ..x. ..x. x..."), hat: P("x.x. x.x. x.x. x.x."), bass: P("0..7 ..0. 0..7 ..7."), keys: P("x..x ..x. .x.. x..."), lead: [[0, 11, 3], [4, 12, 2], [6, 11, 2], [8, 7, 6], [18, 9, 2], [20, 13, 4], [26, 12, 4], [32, 14, 3], [36, 12, 2], [38, 9, 6], [50, 11, 2], [52, 14, 2], [54, 17, 4], [60, 16, 3]], voice: "suling" },
     // mesin hoki: disko
+    // balap mini 4WD: cepat, synth naik-turun
+    balap: { bpm: 156, root: 45, chords: [[0, "m"], [-4, "M"], [-2, "M"], [-5, "m"]], kick: P("x... x... x... x..."), snare: P(".... x... .... x..o"), hat: P("..x. ..x. ..x. ..x."), bass: P("0.12. 0.12. 0.12. 0.12."), keys: P("x.x. ..x. x.x. ..x."), lead: [[0, 12, 2], [2, 15, 2], [4, 19, 2], [6, 17, 2], [8, 15, 4], [12, 14, 2], [14, 15, 2], [16, 17, 4], [20, 12, 4], [32, 19, 2], [34, 20, 2], [36, 22, 4], [40, 20, 2], [42, 19, 2], [44, 17, 4], [48, 15, 2], [50, 17, 2], [52, 19, 8]], voice: "gitar" },
     hoki: { bpm: 118, root: 45, chords: [[0, "m"], [-4, "M"], [3, "M"], [-2, "d"]], kick: P("x... x... x... x..."), snare: P(".... x... .... x..."), hat: P("..x. ..x. ..x. ..xx"), bass: P("0.12. 0.12. 0.12. 0.12."), keys: P(".x.. ..x. .x.. ..x."), lead: [[0, 12, 2], [4, 15, 2], [8, 19, 4], [14, 17, 2], [16, 15, 6], [32, 19, 2], [36, 22, 2], [40, 19, 4], [48, 17, 2], [52, 14, 6]], voice: "ep" },
   };
   // pola bass dengan angka dua digit: dipecah manual
@@ -252,7 +254,7 @@
     gain.forEach((m) => { const d = MISSIONS.find((x) => x[0] === m.k); KA.toast("✅", "Misi harian selesai!", d[2] + " · +80 XP", "good"); KA.xp(80); KA.event("misi"); });
     won.forEach((id) => { KA.toast(ACH[id][0], "Piala baru: " + ACH[id][1], ACH[id][2] + " · +50 XP", "trophy"); KA.xp(50); });
   };
-  KA.visit = (g) => { const s = save.seen; if (!s[g]) { s[g] = 1; persist(); KA.event("game_beda", Object.keys(s).filter((k) => ["ring", "antar", "brawl", "basket", "tenis", "hoki"].includes(k)).length, "max"); } };
+  KA.visit = (g) => { const s = save.seen; if (!s[g]) { s[g] = 1; persist(); KA.event("game_beda", Object.keys(s).filter((k) => ["ring", "antar", "brawl", "basket", "tenis", "hoki", "tamiya"].includes(k)).length, "max"); } };
   KA.once = (k) => { if (save.seen["tip_" + k]) return false; save.seen["tip_" + k] = 1; persist(); return true; };
 
   // ============================================================

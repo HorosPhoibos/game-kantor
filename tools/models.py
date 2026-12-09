@@ -12,13 +12,16 @@ PI = math.pi; TAU = PI * 2
 def C(c, r=.55, m=0., e=0., t=3): return (c, r, m, e, t)
 
 class Model:
-    def __init__(s): s.parts = []        # (verts, faces, mat, smoothAngle, glass)
+    def __init__(s): s.parts = []; s.skin = {}   # parts: (verts, faces, mat, smoothAngle, glass); skin: no.part -> [(j4, w4)] per titik
     def add(s, bm, mat, T=None, ang=50, glass=False):
         bm.verts.ensure_lookup_table()
         T = T or Matrix()
         s.parts.append(([T @ v.co for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces], mat, ang, glass)); bm.free()
-    def raw(s, v, f, mat, ang=50, T=None, glass=False):
+        if getattr(s, 'bi', None) is not None: s.skin[len(s.parts) - 1] = [((s.bi, 0, 0, 0), (1, 0, 0, 0))] * len(s.parts[-1][0])
+    def raw(s, v, f, mat, ang=50, T=None, glass=False, skin=None):
         T = T or Matrix(); s.parts.append(([T @ Vector(p) for p in v], f, mat, ang, glass))
+        if skin is None and getattr(s, 'bi', None) is not None: skin = [((s.bi, 0, 0, 0), (1, 0, 0, 0))] * len(v)   # benda tempelan ikut satu tulang
+        if skin is not None: s.skin[len(s.parts) - 1] = skin
     def merge(s, o, T=None):
         T = T or Matrix()
         for v, f, m, a, g in o.parts: s.parts.append(([T @ p for p in v], f, m, a, g))
@@ -56,13 +59,25 @@ def cyl(M, r, h, mat, x=0, y=0, z=0, rx=0, ry=0, rz=0, b=.02, n=20, r2=None, gla
     lathe(M, p, mat, n, TR(x, y, z, rx, ry, rz), glass)
 
 # lofting: cincin superelips sepanjang sumbu Y.  ring=(y, rx, rz, pow, dx, dz)
-def loft(M, rings, mat, n=20, T=None, ang=80, capped=True):
+# sub: cincin tambahan (Catmull-Rom) di antara tiap pasang cincin -> lebih halus (HD)
+# fn(a, y, s, c) -> pengali jari-jari per titik: otot, lipatan kain (a = sudut, s>0 kanan, c>0 depan)
+def _crs(rings, sub):
+    if sub <= 1: return [tuple(r) + (2,)*(3 - len(r)) if len(r) < 3 else r for r in rings]
+    R = [[*r[:3], r[3] if len(r) > 3 else 2, r[4] if len(r) > 4 else 0, r[5] if len(r) > 5 else 0] for r in rings]; out = []
+    for k in range(len(R) - 1):
+        a, b, c, d = R[max(k-1, 0)], R[k], R[k+1], R[min(k+2, len(R)-1)]
+        for j in range(sub):
+            t = j / sub; t2 = t*t; t3 = t2*t
+            out.append([.5*(2*b[i] + (-a[i]+c[i])*t + (2*a[i]-5*b[i]+4*c[i]-d[i])*t2 + (-a[i]+3*b[i]-3*c[i]+d[i])*t3) if i < 3 else b[i] + (c[i]-b[i])*t for i in range(6)])
+    out.append(R[-1]); return out
+def loft(M, rings, mat, n=20, T=None, ang=80, capped=True, sub=1, fn=None):
     v = []; f = []
+    if sub > 1: rings = _crs(rings, sub)
     for r in rings:
         y, rx, rz = r[:3]; p = r[3] if len(r) > 3 else 2; dx = r[4] if len(r) > 4 else 0; dz = r[5] if len(r) > 5 else 0
         for i in range(n):
-            a = i / n * TAU; s, c = math.sin(a), math.cos(a)
-            v.append((dx + math.copysign(abs(s) ** (2/p), s) * rx, y, dz + math.copysign(abs(c) ** (2/p), c) * rz))
+            a = i / n * TAU; s, c = math.sin(a), math.cos(a); k = fn(a, y, s, c) if fn else 1
+            v.append((dx + math.copysign(abs(s) ** (2/p), s) * rx * k, y, dz + math.copysign(abs(c) ** (2/p), c) * rz * k))
     for k in range(len(rings) - 1):
         for i in range(n):
             j = (i+1) % n; f.append([k*n+i, k*n+j, (k+1)*n+j, (k+1)*n+i])
@@ -133,9 +148,10 @@ def finish(name, M, ao=True, dist=.45, strength=.95, uv=None, rays=36, ground=Fa
         z = math.sqrt((i+.5)/rays); r = math.sqrt(1-z*z); a = i*2.39996; dirs.append((math.cos(a)*r, math.sin(a)*r, z))
     pal = []; pidx = {}
     groups = {0: ([], [], [], [], {}, []), 1: ([], [], [], [], {}, [])}   # pos,nor,pal,ao,map,idx
+    SK = {0: [], 1: []}; skinned = bool(M.skin); BI = 0; BIND = getattr(M, 'bind', None)
     UV = {0: [], 1: []}; aoC = {}
-    for v, f, mat, ang, glass in M.parts:
-        P, N, K, A, mp, I = groups[1 if glass else 0]; U = UV[1 if glass else 0]
+    for pi_, (v, f, mat, ang, glass) in enumerate(M.parts):
+        P, N, K, A, mp, I = groups[1 if glass else 0]; U = UV[1 if glass else 0]; sk = M.skin.get(pi_); SKg = SK[1 if glass else 0]
         fn = []; adj = {}
         for fi, q in enumerate(f):
             n = Vector((0, 0, 0)); 
@@ -157,6 +173,7 @@ def finish(name, M, ao=True, dist=.45, strength=.95, uv=None, rays=36, ground=Fa
                 key = (i, pidx[mt], round(n.x, 2), round(n.y, 2), round(n.z, 2))
                 if key not in mp:
                     mp[key] = len(P); p = v[i]; P.append(p); N.append(n); K.append(pidx[mt])
+                    if skinned: SKg.append(sk[i] if sk else ((BI, 0, 0, 0), (1, 0, 0, 0)))
                     if uv: U.append(uv(p, i))
                     if bvh:
                         t = n.orthogonal().normalized(); b = n.cross(t); hit = 0; org = p + n*.004
@@ -176,7 +193,10 @@ def finish(name, M, ao=True, dist=.45, strength=.95, uv=None, rays=36, ground=Fa
         e = lambda a: base64.b64encode(a.tobytes()).decode()
         o[nm] = {"o": [round(float(x), 5) for x in lo], "k": sc, "p": e(q), "n": e(np.round(np.array([[*x] for x in N])*127).astype('i1')), "c": e(np.array(K, 'u1')), "a": e(np.round(np.array(A)*255).astype('u1')), "i": e(np.array(I, '<u2'))}
         if uv: o[nm]["u"] = e(np.round(np.clip(np.array(UV[g]), 0, 1)*65535).astype('<u2'))
+        if skinned:
+            o[nm]["j"] = e(np.array([j for j, _ in SK[g]], 'u1')); o[nm]["w"] = e(np.round(np.array([w for _, w in SK[g]])*255).astype('u1'))
         tri += len(I)//3; assert len(P) < 65536
+    if BIND: o["R"] = BIND
     OUT[name] = o; STAT.append((name, tri))
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bentuk.py')).read())

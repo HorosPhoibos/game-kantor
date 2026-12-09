@@ -259,13 +259,13 @@ body.beku #game { filter: grayscale(.9) contrast(1.18) brightness(.95) sepia(.15
 </style>
 </head>
 <body class="title">
-<canvas id="game" aria-label="Ring gulat kantor 3D di atas meja kerja"></canvas>
+<canvas id="game" aria-label="Ring gulat kantor 3D di tengah aula kantor"></canvas>
 <div class="load" id="load"><div><i></i>Menyiapkan ring…</div></div>
 <a class="back" href="index.html" id="back">◀ Menu</a>
 
 <section class="screen" id="s-title" hidden>
   <h1>RING<br><span>KANTOR</span></h1>
-  <p class="tag">Gulat kantor di atas meja kerja. Banting, suplex, hantam pakai keyboard dan galon. Tonton otomatis, sorakin jagoanmu, dan tebak juaranya!</p>
+  <p class="tag">Gulat kantor di tengah aula, rekan kerja masih sibuk ngetik. Banting, suplex, hantam pakai keyboard dan galon. Tonton otomatis, sorakin jagoanmu, dan tebak juaranya!</p>
   <div class="modes">
     <button data-go="duel" class="hero"><span class="ic">🥊</span><span><b>Duel 1 lawan 1</b><small>Duduk manis, tonton mereka saling banting. Tebak siapa menang!</small></span></button>
     <button data-go="ffa"><span class="ic">🔥</span><span><b>Tawuran 3–8</b><small>Yang terakhir berdiri menang</small></span></button>
@@ -280,7 +280,7 @@ body.beku #game { filter: grayscale(.9) contrast(1.18) brightness(.95) sepia(.15
     <span style="font-weight:700;margin-left:8px">Lawan:</span>
     <button class="chip" data-lv="0">Santai</button><button class="chip" data-lv="1">Normal</button><button class="chip" data-lv="2">Galak</button>
     <button class="chip" id="opt-blood">🩸 Darah</button>
-    <button class="chip" id="opt-cine">🎬 Sinematik</button>
+    <button class="chip" id="opt-cine">🔍 Zoom jurus</button>
     <button class="chip" id="opt-ev">🎲 Kejadian acak</button>
   </div>
   <p class="disclaimer">Tebakannya pakai <b>Poin Kantor</b> bohongan, bukan uang. Tiap orang mulai dengan 1.000 poin.</p>
@@ -362,6 +362,7 @@ body.beku #game { filter: grayscale(.9) contrast(1.18) brightness(.95) sepia(.15
   <button id="c-pause" aria-label="Jeda">⏸</button>
   <button id="spd" aria-label="Kecepatan">1×</button>
   <button id="c-follow" aria-pressed="false" aria-label="Kamera dekat">🎥</button>
+  <button id="c-cine" aria-pressed="true" aria-label="Zoom jurus nyala/mati" title="Zoom & slow-mo saat jurus">🔍</button>
 </div>
 <div class="cheer" id="cheer" hidden>
   <button id="ch0" class="b">📣 <span></span></button><button id="ch1" class="r">📣 <span></span></button>

@@ -18,7 +18,7 @@
   float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
   float kaPat(float t,vec3 p,out float a){ a=1.; 
     if(t<.5) return 0.;
-    if(t<1.5){ vec3 q=p*230.; float fd=1.-smoothstep(.5,2.2,length(fwidth(q))); float w=sin(q.x+q.z)*sin(q.y)*fd; a=.93+.07*w+.06*(n3(p*7.)-.5); return w*.5; }
+    if(t<1.5){ vec3 q=p*640.; float fd=1.-smoothstep(.3,1.3,length(fwidth(q))); float w=sin(q.x+q.y*.7+q.z)*fd; float m2=n3(p*95.), m3=n3(vec3(p.x*30.,p.y*4.,p.z*30.)); a=.95+.025*w+.05*(n3(p*9.)-.5)+.045*(m2-.5)+.03*(m3-.5); return w*.14+m2*.22+m3*.16; }
     if(t<2.5){ float g=n3(vec3(p.x*3.,p.y*3.,p.z*22.)+n3(p*2.)*2.); float f=n3(vec3(p.x*9.,p.y*9.,p.z*90.)); a=.78+.3*g+.12*f; return g*.4+f*.3; }
     if(t<3.5){ float g=n3(p*70.); a=.97+.05*g; return g*.35; }
     if(t<4.5){ float g=n3(vec3(p.x*8.,p.y*160.,p.z*8.)); a=.93+.1*g; return g*.12; }
@@ -41,6 +41,8 @@
     return m;
   }
   const SOLID = patch(new T.MeshStandardMaterial({ vertexColors: true }));
+  const SOLID2 = patch(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide }));   // badan: kain satu lapis, bagian dalam ikut tampil
+  const SKINM = patch(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, skinning: true }));   // badan utuh yang melentur
   const DOUBLE = patch(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide }));
   const GLASS = patch(new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false }));
   R.SOLID = SOLID; R.GLASS = GLASS;
@@ -53,12 +55,14 @@
     for (let i = 0; i < q.length; i++) p[i] = d.o[i % 3] + q[i] * d.k;
     const o = { p: new T.BufferAttribute(p, 3), n: new T.BufferAttribute(n, 3, true), c: new Uint8Array(b64(d.c)), a: new Uint8Array(b64(d.a)), i: new T.BufferAttribute(new Uint16Array(b64(d.i)), 1) };
     if (d.u) { const u = new Uint16Array(b64(d.u)); o.u = new T.BufferAttribute(u, 2, true); }
+    if (d.j) { o.j = new T.BufferAttribute(new Float32Array(new Uint8Array(b64(d.j))), 4); const w = new Uint8Array(b64(d.w)), f = new Float32Array(w.length); for (let i = 0; i < w.length; i += 4) { const s = (w[i] + w[i + 1] + w[i + 2] + w[i + 3]) || 1; for (let k = 0; k < 4; k++) f[i + k] = w[i + k] / s; } o.w = new T.BufferAttribute(f, 4); }
     return o;
   }
+  const hasRaw = (name) => !!(window.KA_MODELS && window.KA_MODELS[name]);
   function rawOf(name) {
     if (raw[name]) return raw[name];
     const m = window.KA_MODELS[name]; if (!m) throw new Error("model " + name);
-    return (raw[name] = { pal: m.pal, s: m.s && unpack(m.s), g: m.g && unpack(m.g) });
+    return (raw[name] = { pal: m.pal, s: m.s && unpack(m.s), g: m.g && unpack(m.g), R: m.R });
   }
   // tint: {shirt:0x.., team:.., skin:..} mengisi warna slot
   function geo(name, tint, part = "s") {
@@ -72,7 +76,7 @@
       rme[i * 4] = p[1]; rme[i * 4 + 1] = p[2]; rme[i * 4 + 2] = p[3]; rme[i * 4 + 3] = p[4];
     }
     const g = new T.BufferGeometry();
-    g.setAttribute("position", d.p); g.setAttribute("normal", d.n); g.setAttribute("color", new T.BufferAttribute(col, 3)); g.setAttribute("rme", new T.BufferAttribute(rme, 4)); if (d.u) g.setAttribute("uv", d.u);
+    g.setAttribute("position", d.p); g.setAttribute("normal", d.n); g.setAttribute("color", new T.BufferAttribute(col, 3)); g.setAttribute("rme", new T.BufferAttribute(rme, 4)); if (d.u) g.setAttribute("uv", d.u); if (d.j) { g.setAttribute("skinIndex", d.j); g.setAttribute("skinWeight", d.w); }
     g.setIndex(d.i); g.computeBoundingSphere(); g.computeBoundingBox(); geoC.set(key, g); return g;
   }
   R.geo = geo;
@@ -161,13 +165,16 @@
   // ================= kepala dari foto =================
   // letak mata kiri, mata kanan, dan mulut di foto wajah/ (persen lebar/tinggi; diukur otomatis oleh tools/wajah_ai.swift), gaya rambut, warna rambut, besar badan
   const FACE = {
-    ali: [33.6, 46.3, 66.7, 46.2, 52.3, 76.4, "jabrik", "#15110f", 1], anang: [32.8, 46.2, 66.2, 46.3, 51.5, 77.2, "poni", "#26262c", 1.02], ardi: [33.8, 46.0, 66.4, 46.1, 48.7, 73.5, "cepak", "#17120f", 1],
-    dani: [33.6, 46.0, 66.4, 46.1, 51.3, 77.0, "topi", "#2c2a2a", 0.98], fajar: [33.0, 46.1, 66.5, 46.0, 53.3, 75.1, "pendek", "#12141a", 1.14], heriw: [33.9, 46.4, 66.6, 46.2, 48.6, 78.7, "pendek", "#14161c", 0.92],
+    ali: [33.6, 46.3, 66.7, 46.2, 52.3, 76.4, "pendek", "#15110f", 1], anang: [32.8, 46.2, 66.2, 46.3, 51.5, 77.2, "poni", "#26262c", 1.02], ardi: [33.8, 46.0, 66.4, 46.1, 48.7, 73.5, "belah", "#17120f", 1],
+    dani: [33.6, 46.0, 66.4, 46.1, 51.3, 77.0, "topi", "#2c2a2a", 0.98], fajar: [33.0, 46.1, 66.5, 46.0, 53.3, 75.1, "pendek", "#12141a", 1.14], heriw: [33.9, 46.4, 66.6, 46.2, 48.6, 78.7, "cepak", "#14161c", 0.92],
     hery: [33.5, 45.9, 66.7, 45.9, 50.9, 73.5, "pendek", "#121212", 1], irul: [33.3, 46.1, 66.6, 46.1, 51.7, 73.8, "pendek", "#1c1513", 0.95], josh: [33.5, 45.9, 66.5, 46.0, 52.0, 74.2, "cepak", "#1a1412", 1.1],
     lana: [33.8, 45.7, 66.5, 45.8, 52.3, 73.2, "cepak", "#1d1a1c", 1], monang: [33.2, 46.1, 66.2, 45.9, 53.7, 75.9, "jabrik", "#191512", 1.12], pakrt: [33.4, 46.3, 66.7, 46.2, 50.4, 77.3, "pendek", "#756e67", 1],
-    paktas: [34.0, 46.0, 66.8, 45.9, 48.4, 74.9, "belah", "#b5b1ab", 1.02], sharil: [33.7, 45.9, 66.8, 45.9, 49.2, 73.0, "botak", "#1d1714", 1.04], sidik: [33.3, 45.9, 66.0, 46.0, 48.5, 76.2, "poni", "#15171d", 0.96],
+    paktas: [34.0, 46.0, 66.8, 45.9, 48.4, 74.9, "belah", "#b5b1ab", 1.02], sharil: [33.7, 45.9, 66.8, 45.9, 49.2, 73.0, "botak", "#1d1714", 1.04], sidik: [33.3, 45.9, 66.0, 46.0, 48.5, 76.2, "cepak", "#15171d", 0.96],
     topik: [32.9, 46.1, 66.4, 46.3, 54.3, 80.1, "gondrong", "#14120c", 0.94], wawan: [33.1, 46.0, 65.9, 46.3, 47.3, 75.6, "belah", "#1f1915", 1.05],
   };
+  // bentuk badan per orang (varian MakeHuman: tools/manusia.py); yang lain "sedang"
+  const BADAN = { fajar: "gemuk", monang: "gemuk", wawan: "gemuk", sharil: "gemuk", heriw: "kurus", ali: "kurus", sidik: "kurus", topik: "kurus", ardi: "kurus" };
+  R.BADAN = BADAN;
   const faces = {}, cache = {};
   R.FACE = FACE; R.faceImg = faces;
   R.loadFaces = (crew) => Promise.all(crew.map((c) => (window.KA ? KA.image("wajah/" + c.id + ".jpg") : new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = "wajah/" + c.id + ".jpg"; })).then((i) => { if (i) faces[c.id] = i; })));
@@ -211,8 +218,42 @@
     } else { g.fillStyle = c.skin; g.fillRect(0, 0, TW, TH); }
     const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
     const mat = patch(new T.MeshStandardMaterial({ map: t, vertexColors: true })); mat.envMapIntensity = SOLID.envMapIntensity;
-    return (cache[c.id] = { mat, cv, skin: new T.Color(skin[0] / 255, skin[1] / 255, skin[2] / 255).getHex(), hair: L[6], hairC: L[7], size: L[8] });
+    return (cache[c.id] = { mat, cv, tex: t, skin: new T.Color(skin[0] / 255, skin[1] / 255, skin[2] / 255).getHex(), hair: L[6], hairC: L[7], size: L[8] });
   }
+  // ================= luka di muka (makin parah makin banyak darah) =================
+  // level 1 alis sobek, 2 mimisan, 3 bibir pecah + lebam, 4 darah dari pelipis. R.heal() mengembalikan muka bersih.
+  function drip(g, x, y, len, w, seed) {
+    let X = px(x), Y = py(y), r = seed;
+    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    const steps = 14, dy = (py(y - len) - Y) / steps;
+    w *= 2.3;
+    for (const [col, k] of [["rgba(120,10,16,0.22)", 2.6], ["rgba(70,0,4,0.7)", 1.2], ["rgba(128,6,14,0.92)", 1], ["rgba(205,60,60,0.35)", 0.3]]) {
+      g.strokeStyle = col; g.lineCap = "round"; let x0 = X, y0 = Y; r = seed;
+      for (let i = 0; i < steps; i++) { const x1 = x0 + (rnd() - 0.5) * 3, y1 = y0 + dy * (0.8 + rnd() * 0.4); g.lineWidth = Math.max(0.6, w * k * (1 - i / steps * 0.55)); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); x0 = x1; y0 = y1; }
+      g.fillStyle = col; g.beginPath(); g.ellipse(x0, y0 + 1, w * k * 0.75, w * k * 0.95, 0, 0, 7); g.fill();
+    }
+  }
+  function blot(g, x, y, rx, ry, col) { const X = px(x), Y = py(y), gr = g.createRadialGradient(X, Y, 0, X, Y, Math.max(rx, ry)); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.beginPath(); g.ellipse(X, Y, rx, ry, 0, 0, 7); g.fill(); }
+  R.wound = (c, lv, side = 1) => {
+    const H = headSkin(c); if (!H.cv) return; const g = H.cv.getContext("2d"); H.lv = H.lv || 0;
+    if (!H.clean) H.clean = g.getImageData(0, 0, TW, TH);
+    for (let l = H.lv + 1; l <= Math.min(4, lv); l++) {
+      if (l === 1) { blot(g, side * 0.13, 0.13, 26, 14, "rgba(130,20,30,0.55)"); g.fillStyle = "rgba(55,0,4,0.95)"; g.beginPath(); g.ellipse(px(side * 0.125), py(0.133), 13, 3.2, -side * 0.15, 0, 7); g.fill(); g.fillStyle = "rgba(150,10,20,0.9)"; g.beginPath(); g.ellipse(px(side * 0.125), py(0.133), 9, 1.6, -side * 0.15, 0, 7); g.fill(); drip(g, side * 0.15, 0.12, 0.2, 3.2, 11); drip(g, side * 0.11, 0.125, 0.13, 2.2, 5); }
+      if (l === 2) { drip(g, 0.022, -0.17, 0.2, 3.6, 3); drip(g, -0.022, -0.17, 0.26, 3.2, 8); }
+      if (l === 3) { blot(g, -side * 0.15, 0.0, 34, 28, "rgba(80,30,90,0.4)"); blot(g, -side * 0.15, 0.0, 18, 15, "rgba(60,20,60,0.35)"); blot(g, side * 0.065, -0.3, 11, 8, "rgba(120,0,10,0.85)"); drip(g, side * 0.065, -0.31, 0.16, 2.6, 17); }
+      if (l === 4) { drip(g, -side * 0.3, 0.2, 0.42, 4, 23); blot(g, -side * 0.28, 0.22, 12, 10, "rgba(100,0,10,0.7)"); }
+    }
+    H.lv = Math.max(H.lv, lv); H.tex.needsUpdate = true;
+  };
+  R.heal = (c) => { const H = cache[c.id]; if (!H || !H.clean) return; H.cv.getContext("2d").putImageData(H.clean, 0, 0); H.lv = 0; H.tex.needsUpdate = true; };
+  // bercak darah di lantai: gumpalan tak beraturan + tetesan kecil, tekstur dibuat sekali
+  R.splatTex = (() => { let L = null; return () => L || (L = [0, 1, 2, 3].map((k) => {
+    const n = 128, cv = document.createElement("canvas"); cv.width = cv.height = n; const g = cv.getContext("2d"); let r = k * 77 + 13; const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    g.fillStyle = "#fff"; const blob = (x, y, rad) => { g.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.283, rr = rad * (0.75 + 0.35 * rnd()); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); };
+    const st = k === 3 ? 0.6 : 1; blob(64, 64, 22 * st); for (let i = 0; i < 5; i++) blob(64 + (rnd() - 0.5) * 30, 64 + (rnd() - 0.5) * 30, 10 * st * (0.6 + rnd()));
+    for (let i = 0; i < 14 + k * 4; i++) { const a = rnd() * 6.283, d = 26 + rnd() * 34, s2 = 1 + rnd() * 3.5; g.beginPath(); g.ellipse(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, s2 * 1.6, s2, a, 0, 6.283); g.fill(); }
+    if (k === 2) for (let i = 0; i < 4; i++) { g.lineWidth = 3 + rnd() * 3; g.strokeStyle = "#fff"; g.beginPath(); g.moveTo(64, 64); const a = rnd() * 6.283; g.lineTo(64 + Math.cos(a) * 58, 64 + Math.sin(a) * 58); g.stroke(); }
+    const t = new T.CanvasTexture(cv); return t; })); })();
   R.headSkin = headSkin;
   const headGeo = (lo) => geo(lo ? "headlo" : "head", { skin: 0xffffff }), hairGeo = (c, lo) => { const h = headSkin(c); return h.hair === "topi" ? geo("hair_topi", { cap: 0x4a4642 }) : geo("hair_" + h.hair + (lo ? "lo" : ""), { hair: h.hairC }); };
   R.head = (c, lo) => { const g = new T.Group(); g.add(sh(new T.Mesh(headGeo(lo), headSkin(c).mat)), sh(new T.Mesh(hairGeo(c, lo), SOLID))); if (c.id === "topik") g.add(sh(new T.Mesh(geo("kacamata"), SOLID))); return g; };
@@ -239,10 +280,20 @@
   R.POSE0 = POSE0;
   R.person = (c, o = {}) => {
     const H = headSkin(c), g = new T.Group(), k = o.size || H.size, tint = { shirt: o.shirt != null ? o.shirt : c.shirt, team: o.team != null ? o.team : 0x2b3350, skin: H.skin, glove: o.glove != null ? o.glove : H.skin, pants: o.pants != null ? o.pants : 0x23262f, shoe: o.shoe != null ? o.shoe : 0x2b2d33 };
-    const M = (n) => { const m = sh(new T.Mesh(geo(n, tint), SOLID)); m.matrixAutoUpdate = false; g.add(m); return m; };
+    const bd = o.badan || BADAN[c.id], kn = bd && hasRaw("kulit_" + bd) ? "kulit_" + bd : "kulit", skin = hasRaw(kn);
+    // badan utuh (skinned): potongan dada/pinggul/lengan/kaki jadi tulang tak terlihat, yang tampil satu kain utuh
+    const M = (n) => { if (skin && n !== "farm" && n !== "shoe") { const b = new T.Object3D(); b.matrixAutoUpdate = false; return b; } const m = sh(new T.Mesh(geo(n === "farm" || n === "shoe" || !bd || !hasRaw(n + "_" + bd) ? n : n + "_" + bd, tint), SOLID2)); m.matrixAutoUpdate = false; g.add(m); return m; };
     const P = { pelvis: M("pelvis"), chest: M("chest"), ua: [M("uarm"), M("uarm")], fa: [M("farm"), M("farm")], th: [M("thigh"), M("thigh")], sn: [M("shin"), M("shin")], sh: [M("shoe"), M("shoe")] };
+    let bones = null;
+    if (skin) {
+      const RR = rawOf(kn).R, names = ["pelvis", "chest", "ua0", "ua1", "th0", "th1", "sn0", "sn1"];
+      bones = names.map(() => { const b = new T.Bone(); b.matrixAutoUpdate = false; return b; });
+      const inv = names.map((k) => { const r = RR[k]; return new T.Matrix4().makeBasis(new V3(r[0], r[1], r[2]), new V3(r[3], r[4], r[5]), new V3(r[6], r[7], r[8])).setPosition(r[9], r[10], r[11]).invert(); });
+      const sm = sh(new T.SkinnedMesh(geo(kn, tint), SKINM)); sm.bindMode = "detached"; sm.bind(new T.Skeleton(bones, inv), new T.Matrix4()); sm.frustumCulled = false; sm.matrixAutoUpdate = false; g.add(sm);
+      bones.src = [P.pelvis, P.chest, P.ua[0], P.ua[1], P.th[0], P.th[1], P.sn[0], P.sn[1]];
+    }
     const hs = (o.hs || 1) * (window.KA && KA.big && KA.big() ? 1.6 : 1), head = R.head(c); head.matrixAutoUpdate = false; g.add(head);
-    const B = { g, c, P, head, hs, k, tint, skin: H.skin, pose: POSE0(), pts: [], prev: [], rq: { p: new Q4(), c: new Q4(), h: new Q4(), f: [new Q4(), new Q4()] }, rag: false, blend: 0, snap: null, pins: [], still: 0, pos: new V3(), yaw: 0, sp: { hp: 0, hy: 0, hr: 0, vp: 0, vy: 0, vr: 0, cp: 0, cy: 0, cr: 0, wp: 0, wy: 0, wr: 0, dz: 0, wz: 0 }, flop: 0 };
+    const B = { g, c, P, bones, head, hs, k, tint, skin: H.skin, pose: POSE0(), pts: [], prev: [], rq: { p: new Q4(), c: new Q4(), h: new Q4(), f: [new Q4(), new Q4()] }, rag: false, blend: 0, snap: null, pins: [], still: 0, pos: new V3(), yaw: 0, sp: { hp: 0, hy: 0, hr: 0, vp: 0, vy: 0, vr: 0, cp: 0, cy: 0, cr: 0, wp: 0, wy: 0, wr: 0, dz: 0, wz: 0 }, flop: 0 };
     for (let i = 0; i < 13; i++) { B.pts.push(new V3()); B.prev.push(new V3()); }
     B.loc = (x, y, z, out) => { const s = Math.sin(B.yaw), cc = Math.cos(B.yaw); return out.set(B.pos.x + x * cc + z * s, B.pos.y + y, B.pos.z - x * s + z * cc); };
     return B;
@@ -324,13 +375,14 @@
     const fw = v3, K = v2, lw = lerp(1, k, 0.6);
     for (let i = 0; i < 2; i++) {
       const S0 = pts[i ? SR : SL], E = pts[i ? ER : EL], A = pts[i ? AR : AL], H0 = pts[i ? HR : HL], N = pts[i ? KR : KL], F = pts[i ? FR : FL];
-      fw.set(0, 0, 1).applyQuaternion(rq.c); K.addVectors(S0, A).multiplyScalar(0.5).sub(E).addScaledVector(fw, 0.12); bone(P.ua[i], S0, E, K, lw); K.addVectors(S0, A).multiplyScalar(0.5).sub(E).negate(); fw.set(i ? -0.3 : 0.3, 0.6, 0.4).applyQuaternion(rq.c).multiplyScalar(0.25); K.negate().add(fw); bone(P.fa[i], E, A, K, lw, i);
-      fw.set(0, 0, 1).applyQuaternion(rq.p); K.addVectors(H0, F).multiplyScalar(-0.5).add(N).addScaledVector(fw, 0.15); X.copy(K); bone(P.th[i], N, H0, K, 1); fix(P.th[i], H0, N, K, lw); fix(P.sn[i], N, F, K, lw);
+      fw.set(0, 0, 1).applyQuaternion(rq.c); K.addVectors(S0, A).multiplyScalar(0.5).sub(E).addScaledVector(fw, 0.12); bone(P.ua[i], S0, E, K, lw, !i && !B.bones); K.addVectors(S0, A).multiplyScalar(0.5).sub(E).negate(); fw.set(i ? -0.3 : 0.3, 0.6, 0.4).applyQuaternion(rq.c).multiplyScalar(0.25); K.negate().add(fw); bone(P.fa[i], E, A, K, lw, i);
+      fw.set(0, 0, 1).applyQuaternion(rq.p); K.addVectors(H0, F).multiplyScalar(-0.5).add(N).addScaledVector(fw, 0.15); X.copy(K); bone(P.th[i], N, H0, K, 1); fix(P.th[i], H0, N, K, lw, !i && !B.bones); fix(P.sn[i], N, F, K, lw, !i && !B.bones);
       at(P.sh[i], F, rq.f[i], sc.setScalar(1));
     }
+    if (B.bones) B.bones.forEach((b, i) => b.matrixWorld.copy(B.bones.src[i].matrix));
   };
-  function fix(m, a, b, front, w) { // tulang kaki: model memanjang ke +Y dari pangkal
-    Y.subVectors(b, a).normalize(); Z.copy(front).addScaledVector(Y, -front.dot(Y)).normalize(); X.crossVectors(Y, Z); O.makeBasis(X, Y, Z); O.scale(sc.set(w, 1, w)); O.setPosition(a); m.matrix.copy(O); m.matrixWorldNeedsUpdate = true;
+  function fix(m, a, b, front, w, flip) { // tulang kaki: model memanjang ke +Y dari pangkal
+    Y.subVectors(b, a).normalize(); Z.copy(front).addScaledVector(Y, -front.dot(Y)).normalize(); X.crossVectors(Y, Z); O.makeBasis(X, Y, Z); O.scale(sc.set(w * (flip ? -1 : 1), 1, w)); O.setPosition(a); m.matrix.copy(O); m.matrixWorldNeedsUpdate = true;
   }
   R.ID = { HL, HR, SL, SR, HD, EL, AL, ER, AR, KL, FL, KR, FR };
 
@@ -382,7 +434,7 @@
       ad("serpih", wrapBox(0.1, 0.04, 0.16, 0xffffff, { r: 0.6 }), SOLID, 150, { g: 20, e: 0.35, rest: 0.03, cast: true });
       ad("konfeti", wrapBox(0.12, 0.006, 0.18, 0xffffff, { r: 0.5 }), SOLID, 220, { g: 3.2, e: 0, rest: 0.015, drag: 1.2, flut: 1 });
       ad("air", paint(new T.SphereGeometry(0.06, 8, 6), 0xbfe4ff, { r: 0.05, t: 0 }), GLASS, 170, { g: 18, e: 0, die: 1, rest: 0.02 });
-      ad("darah", paint(new T.SphereGeometry(0.05, 8, 6), 0xa80d18, { r: 0.15, t: 0 }), SOLID, 110, { g: 18, e: 0, die: 1, rest: 0.02 });
+      ad("darah", paint(new T.SphereGeometry(0.035, 8, 6), 0x6e0510, { r: 0.08, t: 0 }), SOLID, 160, { g: 18, e: 0, die: 1, rest: 0.02 });
       ad("percik", wrapBox(0.025, 0.025, 0.22, 0xffc65a, { r: 0.5, e: 9, t: 0 }), SOLID, 110, { g: 11, e: 0.5, rest: 0.02, along: 1 });
       ad("debu", paint(new T.IcosahedronGeometry(0.16, 1), 0xe8dfce, { r: 1, t: 0 }), patch(new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.32, depthWrite: false })), 70, { g: -0.5, e: 0, rest: 0.05, drag: 3.2, grow: 1 });
       this.onDie = null;
@@ -419,13 +471,14 @@
   };
 
   // ================= penonton (digambar massal) =================
+  const WHITE = new T.Color(1, 1, 1);
   R.Crowd = class {
     constructor(world) { this.w = world; this.g = null; }
     set(list) { // list: {c, x,y,z, face}
       this.clear(); const g = (this.g = new T.Group()); this.w.add(g); this.p = list.map((s, i) => Object.assign({ i, ph: rand(0, 6), tall: rand(0.92, 1.06), wild: rand(0.5, 1.2) }, s)); this.sets = [];
       const by = new Map(); this.p.forEach((p) => { if (!by.has(p.c.id)) by.set(p.c.id, []); by.get(p.c.id).push(p); });
       by.forEach((ps) => {
-        const c = ps[0].c, H = headSkin(c), tint = { shirt: c.shirt, skin: H.skin, pants: 0x2b3042 }, I = (ge, mat, n, cast) => { const m = new T.InstancedMesh(ge, mat, n); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); g.add(m); return m; };
+        const c = ps[0].c, H = headSkin(c), tint = { shirt: c.shirt, skin: H.skin, pants: 0x2b3042 }, I = (ge, mat, n, cast) => { const m = new T.InstancedMesh(ge, mat, n); for (let k = 0; k < n; k++) m.setColorAt(k, WHITE); /* instanceColor putih: program SOLID dipakai bareng partikel berwarna (r128 tak bedakan) */ m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); g.add(m); return m; };
         this.sets.push({ ps, body: I(geo("fan", tint), SOLID, ps.length, true), head: I(headGeo(true), H.mat, ps.length, true), hair: I(hairGeo(c, true), SOLID, ps.length, false), arm: I(geo("fanarm", tint), SOLID, ps.length * 2, false) });
       });
       this.update(0, 0, 0, 0);
@@ -434,10 +487,12 @@
       if (!this.sets) return; const q = new Q4(), qh = new Q4(), p = new V3(), s = new V3(), o = new V3();
       for (const S of this.sets) {
         S.ps.forEach((f, k) => {
-          const h = clamp(hype * f.wild, 0, 1), jump = h > 0.35 ? Math.abs(Math.sin(t * 7.5 + f.ph)) * h * 0.55 : Math.abs(Math.sin(t * 1.6 + f.ph)) * 0.03, sway = Math.sin(t * 2 + f.ph) * 0.06 * (1 + h);
-          q.setFromEuler(e1.set(h * 0.08, f.face, sway, "YXZ")); p.set(f.x, f.y + jump, f.z); s.setScalar(f.tall); m4.compose(p, q, s); S.body.setMatrixAt(k, m4);
-          const ya = Math.atan2(lookX - f.x, lookZ - f.z) - f.face, yy = clamp(Math.atan2(Math.sin(ya), Math.cos(ya)), -1, 1); o.set(0, 2.72, 0.03).multiplyScalar(f.tall).applyQuaternion(q).add(p); qh.setFromEuler(e1.set(0.12 + 0.1 * Math.sin(t * 3 + f.ph) * h, f.face + yy, -sway, "YXZ")); m4.compose(o, qh, s.setScalar(0.95)); S.head.setMatrixAt(k, m4); S.hair.setMatrixAt(k, m4);
-          for (let a = 0; a < 2; a++) { const sd = a ? 1 : -1, up = h > 0.35, cl = Math.sin(t * 9 + f.ph); e1.set(up ? -2.6 + cl * 0.25 + (f.i % 3 === 0 ? 0.9 : 0) : -0.35 + sway, up && f.i % 3 === 0 ? sd * -0.35 : 0, sd * (up ? -0.25 : -0.1), "YXZ"); o.set(sd * 0.42, 1.96, 0).multiplyScalar(f.tall).applyQuaternion(q).add(p); qh.setFromEuler(e1); qh.premultiply(q).multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), Math.PI)); m4.compose(o, qh, s.setScalar(f.tall)); S.arm.setMatrixAt(k * 2 + a, m4); }
+          // karyawan: "kerja" = duduk mengetik (sesekali nengok ke ring), walk(t) = jalan keliling (OB, orang lewat)
+          const kerja = f.kind === "kerja", jalan = !!f.walk; if (jalan) { const P = f.walk(t); f.x = P.x; f.z = P.z; f.face = P.a; }
+          const h = kerja || jalan ? 0 : clamp(hype * f.wild, 0, 1), jump = jalan ? Math.abs(Math.sin(t * 7 + f.ph)) * 0.07 : kerja ? 0 : h > 0.35 ? Math.abs(Math.sin(t * 7.5 + f.ph)) * h * 0.55 : Math.abs(Math.sin(t * 1.6 + f.ph)) * 0.03, sway = jalan ? Math.sin(t * 3.5 + f.ph) * 0.05 : kerja ? Math.sin(t * 0.7 + f.ph) * 0.02 : Math.sin(t * 2 + f.ph) * 0.06 * (1 + h);
+          q.setFromEuler(e1.set(kerja ? 0.12 : h * 0.08, f.face, sway, "YXZ")); p.set(f.x, f.y + jump, f.z); s.setScalar(f.tall); m4.compose(p, q, s); S.body.setMatrixAt(k, m4);
+          const gl = kerja && Math.sin(t * 0.35 + f.ph * 3) > 0.82, ya = kerja && !gl ? 0 : jalan ? Math.sin(t * 0.5 + f.ph) * 0.4 : Math.atan2(lookX - f.x, lookZ - f.z) - f.face, yy = clamp(Math.atan2(Math.sin(ya), Math.cos(ya)), -1, 1); o.set(0, 2.72, 0.03).multiplyScalar(f.tall).applyQuaternion(q).add(p); qh.setFromEuler(e1.set(0.12 + 0.1 * Math.sin(t * 3 + f.ph) * h, f.face + yy, -sway, "YXZ")); m4.compose(o, qh, s.setScalar(0.95)); S.head.setMatrixAt(k, m4); S.hair.setMatrixAt(k, m4);
+          for (let a = 0; a < 2; a++) { const sd = a ? 1 : -1, up = h > 0.35, cl = Math.sin(t * 9 + f.ph); if (kerja) e1.set(-1.2 + Math.sin(t * 13 + f.ph + a * 2) * 0.07, sd * -0.25, sd * -0.08, "YXZ"); else if (jalan) e1.set(f.tray && a ? -1.45 : Math.sin(t * 3.5 + f.ph + a * Math.PI) * 0.45, 0, sd * -0.08, "YXZ"); else e1.set(up ? -2.6 + cl * 0.25 + (f.i % 3 === 0 ? 0.9 : 0) : -0.35 + sway, up && f.i % 3 === 0 ? sd * -0.35 : 0, sd * (up ? -0.25 : -0.1), "YXZ"); o.set(sd * 0.42, 1.96, 0).multiplyScalar(f.tall).applyQuaternion(q).add(p); qh.setFromEuler(e1); qh.premultiply(q).multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), Math.PI)); m4.compose(o, qh, s.setScalar(f.tall)); S.arm.setMatrixAt(k * 2 + a, m4); }
         });
         S.body.instanceMatrix.needsUpdate = S.head.instanceMatrix.needsUpdate = S.hair.instanceMatrix.needsUpdate = S.arm.instanceMatrix.needsUpdate = true;
       }
