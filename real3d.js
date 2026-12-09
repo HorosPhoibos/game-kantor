@@ -167,7 +167,7 @@
   const FACE = {
     ali: [33.6, 46.3, 66.7, 46.2, 52.3, 76.4, "pendek", "#15110f", 1], anang: [32.8, 46.2, 66.2, 46.3, 51.5, 77.2, "poni", "#26262c", 1.02], ardi: [33.8, 46.0, 66.4, 46.1, 48.7, 73.5, "belah", "#17120f", 1],
     dani: [33.6, 46.0, 66.4, 46.1, 51.3, 77.0, "topi", "#2c2a2a", 0.98], fajar: [33.0, 46.1, 66.5, 46.0, 53.3, 75.1, "pendek", "#12141a", 1.14], heriw: [33.9, 46.4, 66.6, 46.2, 48.6, 78.7, "cepak", "#14161c", 0.92],
-    hery: [33.5, 45.9, 66.7, 45.9, 50.9, 73.5, "pendek", "#121212", 1], irul: [33.3, 46.1, 66.6, 46.1, 51.7, 73.8, "pendek", "#1c1513", 0.95], josh: [33.5, 45.9, 66.5, 46.0, 52.0, 74.2, "cepak", "#1a1412", 1.1],
+    hery: [33.5, 45.9, 66.7, 45.9, 50.9, 73.5, "pendek", "#121212", 1], irul: [33.3, 46.1, 66.6, 46.1, 51.7, 73.8, "pendek", "#1c1513", 0.95], josh: [33.5, 45.9, 66.5, 46.0, 52.0, 74.2, "belahkanan", "#1a1412", 1.1],
     lana: [33.8, 45.7, 66.5, 45.8, 52.3, 73.2, "cepak", "#1d1a1c", 1], monang: [33.2, 46.1, 66.2, 45.9, 53.7, 75.9, "jabrik", "#191512", 1.12], pakrt: [33.4, 46.3, 66.7, 46.2, 50.4, 77.3, "pendek", "#756e67", 1],
     paktas: [34.0, 46.0, 66.8, 45.9, 48.4, 74.9, "belah", "#b5b1ab", 1.02], sharil: [33.7, 45.9, 66.8, 45.9, 49.2, 73.0, "botak", "#1d1714", 1.04], sidik: [33.3, 45.9, 66.0, 46.0, 48.5, 76.2, "cepak", "#15171d", 0.96],
     topik: [32.9, 46.1, 66.4, 46.3, 54.3, 80.1, "gondrong", "#14120c", 0.94], wawan: [33.1, 46.0, 65.9, 46.3, 47.3, 75.6, "belah", "#1f1915", 1.05],
@@ -255,7 +255,7 @@
     if (k === 2) for (let i = 0; i < 4; i++) { g.lineWidth = 3 + rnd() * 3; g.strokeStyle = "#fff"; g.beginPath(); g.moveTo(64, 64); const a = rnd() * 6.283; g.lineTo(64 + Math.cos(a) * 58, 64 + Math.sin(a) * 58); g.stroke(); }
     const t = new T.CanvasTexture(cv); return t; })); })();
   R.headSkin = headSkin;
-  const headGeo = (lo) => geo(lo ? "headlo" : "head", { skin: 0xffffff }), hairGeo = (c, lo) => { const h = headSkin(c); return h.hair === "topi" ? geo("hair_topi", { cap: 0x4a4642 }) : geo("hair_" + h.hair + (lo ? "lo" : ""), { hair: h.hairC }); };
+  const headGeo = (lo) => geo(lo ? "headlo" : "head", { skin: 0xffffff }), hairGeo = (c, lo) => { const h = headSkin(c); return h.hair === "topi" ? geo("hair_topi", { cap: 0x4a4642 }) : geo("hair_" + (hasRaw("hair_" + h.hair) ? h.hair : "pendek") + (lo ? "lo" : ""), { hair: h.hairC }); };
   R.head = (c, lo) => { const g = new T.Group(); g.add(sh(new T.Mesh(headGeo(lo), headSkin(c).mat)), sh(new T.Mesh(hairGeo(c, lo), SOLID))); if (c.id === "topik") g.add(sh(new T.Mesh(geo("kacamata"), SOLID))); return g; };
 
   // ================= rangka badan =================
@@ -263,7 +263,7 @@
   const D = (R.DIM = { hip: 1.36, hx: 0.17, sx: 0.42, torso: 1.04, neck: 0.73, ua: 0.52, fa: 0.5, th: 0.665, sn: 0.66, ankle: 0.09 });
   const RAD = [0.19, 0.19, 0.17, 0.17, 0.43, 0.09, 0.1, 0.09, 0.1, 0.12, 0.09, 0.12, 0.09];
   const hyp = Math.hypot, LINK = [[HL, HR, 2 * D.hx, 1], [SL, SR, 2 * D.sx, 1], [HL, SL, hyp(D.sx - D.hx, D.torso), 1], [HR, SR, hyp(D.sx - D.hx, D.torso), 1], [HL, SR, hyp(D.sx + D.hx, D.torso), 1], [HR, SL, hyp(D.sx + D.hx, D.torso), 1],
-    [SL, HD, hyp(D.sx, D.neck), 1], [SR, HD, hyp(D.sx, D.neck), 1], [HL, HD, hyp(D.hx, D.torso + D.neck), 0.25], [HR, HD, hyp(D.hx, D.torso + D.neck), 0.25],
+    [SL, HD, hyp(D.sx, D.neck), 0.6], [SR, HD, hyp(D.sx, D.neck), 0.6], [HL, HD, hyp(D.hx, D.torso + D.neck), 0.25], [HR, HD, hyp(D.hx, D.torso + D.neck), 0.25],
     [SL, EL, D.ua, 1], [EL, AL, D.fa, 1], [SR, ER, D.ua, 1], [ER, AR, D.fa, 1], [HL, KL, D.th, 1], [KL, FL, D.sn, 1], [HR, KR, D.th, 1], [KR, FR, D.sn, 1]];
   const MINL = [[SL, AL, 0.34], [SR, AR, 0.34], [HL, FL, 0.5], [HR, FR, 0.5], [KL, KR, 0.24], [FL, FR, 0.2], [HD, AL, 0.5], [HD, AR, 0.5], [HL, AL, 0.3], [HR, AR, 0.3], [HL, EL, 0.3], [HR, ER, 0.3], [SL, KL, 0.5], [SR, KR, 0.5]];
   const v1 = new V3(), v2 = new V3(), v3 = new V3(), v4 = new V3(), v5 = new V3(), m4 = new T.Matrix4(), q1 = new Q4(), q2 = new Q4(), e1 = new T.Euler();
@@ -278,6 +278,15 @@
   // pose dasar: angka-angka yang dihaluskan tiap frame. lokal badan: +z depan, +y atas
   const POSE0 = () => ({ px: 0, py: 0, pz: 0, pp: 0, pyw: 0, pr: 0, cp: 0, cy: 0, cr: 0, hp: 0, hy: 0, hr: 0, h0x: -0.3, h0y: 2.5, h0z: 0.7, h1x: 0.3, h1y: 2.45, h1z: 0.6, f0x: -0.24, f0y: 0, f0z: 0.28, f1x: 0.24, f1y: 0, f1z: -0.25, t0: 0, t1: 0, e0: 0.2, e1: 0.2, elb: -0.75 });
   R.POSE0 = POSE0;
+  // klip gerakan dari anim.js (Quaternius UAL, CC0): isi angka pose q pada waktu t (detik), dicampur dengan bobot w
+  R.clipLen = (name) => { const A = window.KA_ANIM, c = A && A.clips[name]; return c ? (c.n - 1) / A.fps : 0; };
+  R.clip = (name, t, q, w = 1, loop = false, only, add = false) => {
+    const A = window.KA_ANIM, c = A && A.clips[name]; if (!c || w <= 0) return false;
+    const K = A.keys.length; let f = t * A.fps; f = loop ? ((f % (c.n - 1)) + (c.n - 1)) % (c.n - 1) : Math.max(0, Math.min(c.n - 1, f));
+    const i = Math.floor(f), j = Math.min(c.n - 1, i + 1), u = f - i, d = c.d;
+    for (let k = 0; k < K; k++) { const key = A.keys[k]; if (only && !only.test(key)) continue; const v = d[i * K + k] + (d[j * K + k] - d[i * K + k]) * u; q[key] += add ? (v - d[k]) * w : (v - q[key]) * w; }
+    return true;
+  };
   R.person = (c, o = {}) => {
     const H = headSkin(c), g = new T.Group(), k = o.size || H.size, tint = { shirt: o.shirt != null ? o.shirt : c.shirt, team: o.team != null ? o.team : 0x2b3350, skin: H.skin, glove: o.glove != null ? o.glove : H.skin, pants: o.pants != null ? o.pants : 0x23262f, shoe: o.shoe != null ? o.shoe : 0x2b2d33 };
     const bd = o.badan || BADAN[c.id], kn = bd && hasRaw("kulit_" + bd) ? "kulit_" + bd : "kulit", skin = hasRaw(kn);
@@ -301,7 +310,7 @@
   // hentakan kena pukul: pegas kecil di leher & punggung
   R.jolt = (B, dir, power, up = 0, twist = 0) => { const s = B.sp, a = Math.atan2(dir.x, dir.z) - B.yaw, f = Math.cos(a) * power, l = Math.sin(a) * power; s.vp += f * 9 - up * 13; s.vr -= l * 8; s.vy += twist * 12 + l * 3; s.wp += f * 4.5 - up * 3; s.wr -= l * 3.5; s.wy += twist * 4; s.wz += 0; };
   const spring = (s, x, v, k, d, dt) => { s[v] += (-k * s[x] - d * s[v]) * dt; s[x] = clamp(s[x] + s[v] * dt, -1.1, 1.1); };
-  const yA = new V3(0, 1, 0);
+  const yA = new V3(0, 1, 0), qi = new Q4(), L0 = new V3();
   // hitung titik-titik badan dari pose
   function solve(B, out, rq) {
     const p = B.pose, s = B.sp, yq = q1.setFromAxisAngle(yA, B.yaw), a = new V3();
@@ -315,7 +324,12 @@
     const pole = new V3();
     for (let i = 0; i < 2; i++) {
       const A = out[i ? AR : AL], F = out[i ? FR : FL], sd = i ? 1 : -1;
-      if (B.handW && B.handW[i]) A.copy(B.handW[i]); else B.loc(p["h" + i + "x"], p["h" + i + "y"], p["h" + i + "z"], A);
+      B.loc(p["h" + i + "x"], p["h" + i + "y"], p["h" + i + "z"], A); if (B.hwK && B.hwK[i] > 1e-3) A.lerp(B.hwL[i], B.hwK[i]);
+      if (!B.handW || !B.handW[i]) { // tangan jangan masuk badan / kepala
+        qi.copy(rq.c).invert(); L0.copy(A).sub(waist).applyQuaternion(qi);
+        if (L0.y > -0.25 && L0.y < D.torso - 0.25) { const e = (L0.x / 0.4) ** 2 + (L0.z / 0.27) ** 2; if (e < 1) { if (Math.abs(L0.z) < 1e-3) L0.z = 0.01; const r = Math.sqrt(e) || 1e-3; L0.x /= r; L0.z /= r; A.copy(L0.applyQuaternion(rq.c)).add(waist); } }
+        const r = 0.36 * B.hs, dh = A.distanceTo(out[HD]); if (dh < r) A.sub(out[HD]).multiplyScalar(r / (dh || 1e-4)).add(out[HD]);
+      }
       pole.set(sd * 0.75, p.elb, -0.25).applyQuaternion(rq.c); ik(out[i ? SR : SL], A, D.ua, D.fa, pole, out[i ? ER : EL]);
       B.loc(p["f" + i + "x"], D.ankle + p["f" + i + "y"], p["f" + i + "z"], F);
       pole.set(sd * p["e" + i], 0.05, 1).applyQuaternion(q2.copy(yq)); ik(out[i ? HR : HL], F, D.th, D.sn, pole, out[i ? KR : KL]);
@@ -331,7 +345,7 @@
     for (let i = 0; i < 2; i++) { y.subVectors(p[i ? KR : KL], p[i ? FR : FL]).normalize(); z.set(0, 0, 1).applyQuaternion(rq.p); z.addScaledVector(y, -z.dot(y)).normalize(); z.addScaledVector(y, -0.45).normalize(); x.crossVectors(y, z).normalize(); y.crossVectors(z, x); basis(x, y, z, rq.f[i]); }
   }
   R.ragOn = (B, vel, spinAxis, spin) => {
-    if (!B.rag) { B.rag = true; for (let i = 0; i < 13; i++) B.prev[i].copy(B.pts[i]); }
+    if (!B.rag) { B.rag = true; for (let i = 0; i < 13; i++) { v1.subVectors(B.pts[i], B.prev[i]); const l = v1.length(); if (l > 0.15) v1.multiplyScalar(0.15 / l); B.prev[i].copy(B.pts[i]).sub(v1); } } // bawa laju badan sebelum jatuh
     B.still = 0; B.flop = 0; B.pins.length = 0; const dt = 1 / 60, c = v3.addVectors(B.pts[HL], B.pts[SR]).multiplyScalar(0.5).clone();
     if (vel || spin) for (let i = 0; i < 13; i++) { v1.set(0, 0, 0); if (vel) v1.copy(vel); if (spin) v1.add(v2.subVectors(B.pts[i], c).cross(spinAxis).multiplyScalar(-spin)); B.prev[i].addScaledVector(v1, -dt); }
   };
@@ -340,12 +354,12 @@
   // dt tetap 1/60. ground(x,z) → tinggi lantai; wall(p,i) boleh menggeser titik
   R.ragStep = (B, ground, wall, g = 20) => {
     const p = B.pts, q = B.prev, dt = 1 / 60; let mv = 0;
-    for (let i = 0; i < 13; i++) { v1.subVectors(p[i], q[i]).multiplyScalar(0.992); const l = v1.length(); if (l > 0.6) v1.multiplyScalar(0.6 / l); mv += l; q[i].copy(p[i]); p[i].add(v1); p[i].y -= g * dt * dt; }
+    for (let i = 0; i < 13; i++) { v1.subVectors(p[i], q[i]).multiplyScalar(0.985); const l = v1.length(); if (l > 0.6) v1.multiplyScalar(0.6 / l); mv += l; q[i].copy(p[i]); p[i].add(v1); p[i].y -= g * dt * dt; }
     for (let it = 0; it < 9; it++) {
       for (const [a, b, L, w] of LINK) { v1.subVectors(p[b], p[a]); const d = v1.length() || 1e-4; v1.multiplyScalar((d - L) / d * 0.5 * w); p[a].add(v1); p[b].sub(v1); }
       for (const [a, b, L] of MINL) { v1.subVectors(p[b], p[a]); const d = v1.length() || 1e-4; if (d < L) { v1.multiplyScalar((d - L) / d * 0.5); p[a].add(v1); p[b].sub(v1); } }
       for (const n of B.pins) { v1.subVectors(n.t, p[n.i]).multiplyScalar(n.w || 1); p[n.i].add(v1); }
-      for (let i = 0; i < 13; i++) { if (wall) wall(p[i], i, B); const f = ground(p[i].x, p[i].z) + RAD[i] * (i === HD ? B.hs : 1); if (p[i].y < f) { const imp = (q[i].y - p[i].y) * 60; if (it === 0 && imp > B.flop) B.flop = imp; p[i].y = f; q[i].x = lerp(q[i].x, p[i].x, 0.3); q[i].z = lerp(q[i].z, p[i].z, 0.3); if (it === 8) q[i].y = p[i].y + (p[i].y - q[i].y) * 0.25; } }
+      for (let i = 0; i < 13; i++) { if (wall) wall(p[i], i, B); const f = ground(p[i].x, p[i].z) + RAD[i] * (i === HD ? B.hs : 1); if (p[i].y < f) { const imp = (q[i].y - p[i].y) * 60; if (it === 0 && imp > B.flop) B.flop = imp; p[i].y = f; q[i].x = lerp(q[i].x, p[i].x, 0.5); q[i].z = lerp(q[i].z, p[i].z, 0.5); if (it === 8) q[i].y = p[i].y + (p[i].y - q[i].y) * 0.25; } }
     }
     // lutut tidak boleh menekuk ke depan
     ragQ(B, B.rq); const fw = v3.set(0, 0, 1).applyQuaternion(B.rq.p);
@@ -360,6 +374,11 @@
     const s = B.sp; let pts = B.pts, rq = B.rq;
     if (!B.rag) {
       const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) { const d = dt / n; spring(s, "hp", "vp", 260, 16, d); spring(s, "hy", "vy", 260, 16, d); spring(s, "hr", "vr", 260, 16, d); spring(s, "cp", "wp", 150, 15, d); spring(s, "cy", "wy", 150, 15, d); spring(s, "cr", "wr", 150, 15, d); }
+      { // tangan pegang benda: masuk & lepas pelan
+        const hk = B.hwK || (B.hwK = [0, 0]), hl = B.hwL || (B.hwL = [new V3(), new V3()]), kk = 1 - Math.exp(-14 * dt);
+        for (let i = 0; i < 2; i++) { const on = B.handW && B.handW[i]; if (on) { if (hk[i] < 1e-3) hl[i].copy(on); else hl[i].lerp(on, Math.min(1, kk * 3)); } hk[i] += ((on ? 1 : 0) - hk[i]) * kk; }
+      }
+      for (let i = 0; i < 13; i++) B.prev[i].copy(pts[i]);
       solve(B, pts, rq);
       if (B.snap) {
         const S = B.snap; S.t += dt; const k = sst(0, 1, S.t / S.T); if (k >= 1) B.snap = null; else {
@@ -368,7 +387,6 @@
           for (const n of ["p", "c", "h"]) { q1.copy(S.q[n]).slerp(rq[n], k); rq[n].copy(q1); } for (let i = 0; i < 2; i++) { q1.copy(S.q.f[i]).slerp(rq.f[i], k); rq.f[i].copy(q1); }
         }
       }
-      for (let i = 0; i < 13; i++) B.prev[i].copy(pts[i]);
     }
     const P = B.P, k = B.k, mh = v4.addVectors(pts[HL], pts[HR]).multiplyScalar(0.5), ms = v5.addVectors(pts[SL], pts[SR]).multiplyScalar(0.5);
     at(P.pelvis, mh, rq.p, sc.set(k, 1, k * k)); at(P.chest, ms, rq.c, sc.set(lerp(1, k, 0.7), 1, k * k)); at(B.head, pts[HD], rq.h, sc.setScalar(B.hs));
@@ -492,7 +510,7 @@
           const h = kerja || jalan ? 0 : clamp(hype * f.wild, 0, 1), jump = jalan ? Math.abs(Math.sin(t * 7 + f.ph)) * 0.07 : kerja ? 0 : h > 0.35 ? Math.abs(Math.sin(t * 7.5 + f.ph)) * h * 0.55 : Math.abs(Math.sin(t * 1.6 + f.ph)) * 0.03, sway = jalan ? Math.sin(t * 3.5 + f.ph) * 0.05 : kerja ? Math.sin(t * 0.7 + f.ph) * 0.02 : Math.sin(t * 2 + f.ph) * 0.06 * (1 + h);
           q.setFromEuler(e1.set(kerja ? 0.12 : h * 0.08, f.face, sway, "YXZ")); p.set(f.x, f.y + jump, f.z); s.setScalar(f.tall); m4.compose(p, q, s); S.body.setMatrixAt(k, m4);
           const gl = kerja && Math.sin(t * 0.35 + f.ph * 3) > 0.82, ya = kerja && !gl ? 0 : jalan ? Math.sin(t * 0.5 + f.ph) * 0.4 : Math.atan2(lookX - f.x, lookZ - f.z) - f.face, yy = clamp(Math.atan2(Math.sin(ya), Math.cos(ya)), -1, 1); o.set(0, 2.72, 0.03).multiplyScalar(f.tall).applyQuaternion(q).add(p); qh.setFromEuler(e1.set(0.12 + 0.1 * Math.sin(t * 3 + f.ph) * h, f.face + yy, -sway, "YXZ")); m4.compose(o, qh, s.setScalar(0.95)); S.head.setMatrixAt(k, m4); S.hair.setMatrixAt(k, m4);
-          for (let a = 0; a < 2; a++) { const sd = a ? 1 : -1, up = h > 0.35, cl = Math.sin(t * 9 + f.ph); if (kerja) e1.set(-1.2 + Math.sin(t * 13 + f.ph + a * 2) * 0.07, sd * -0.25, sd * -0.08, "YXZ"); else if (jalan) e1.set(f.tray && a ? -1.45 : Math.sin(t * 3.5 + f.ph + a * Math.PI) * 0.45, 0, sd * -0.08, "YXZ"); else e1.set(up ? -2.6 + cl * 0.25 + (f.i % 3 === 0 ? 0.9 : 0) : -0.35 + sway, up && f.i % 3 === 0 ? sd * -0.35 : 0, sd * (up ? -0.25 : -0.1), "YXZ"); o.set(sd * 0.42, 1.96, 0).multiplyScalar(f.tall).applyQuaternion(q).add(p); qh.setFromEuler(e1); qh.premultiply(q).multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), Math.PI)); m4.compose(o, qh, s.setScalar(f.tall)); S.arm.setMatrixAt(k * 2 + a, m4); }
+          for (let a = 0; a < 2; a++) { const sd = a ? 1 : -1, up = h > 0.35, cl = Math.sin(t * 9 + f.ph); if (kerja) e1.set(-1.2 + Math.sin(t * 13 + f.ph + a * 2) * 0.07, sd * -0.25, sd * -0.08, "YXZ"); else if (jalan) e1.set(f.tray && a ? -1.45 : Math.sin(t * 3.5 + f.ph + a * Math.PI) * 0.45, 0, sd * -0.08, "YXZ"); else e1.set(up ? -2.6 + cl * 0.25 + (f.i % 3 === 0 ? 0.3 : 0) : -0.35 + sway, up && f.i % 3 === 0 ? sd * 0.3 : 0, sd * (up ? (f.i % 3 === 0 ? -0.45 : -0.25) : -0.1), "YXZ"); o.set(sd * 0.42, 1.96, 0).multiplyScalar(f.tall).applyQuaternion(q).add(p); qh.setFromEuler(e1); qh.premultiply(q).multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), Math.PI)); m4.compose(o, qh, s.setScalar(f.tall)); S.arm.setMatrixAt(k * 2 + a, m4); }
         });
         S.body.instanceMatrix.needsUpdate = S.head.instanceMatrix.needsUpdate = S.hair.instanceMatrix.needsUpdate = S.arm.instanceMatrix.needsUpdate = true;
       }

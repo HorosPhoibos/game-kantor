@@ -149,7 +149,7 @@ a.back { position: fixed; z-index: 30; top: max(10px, env(safe-area-inset-top));
 .roster i { display: block; height: 8px; border: 2px solid var(--ink); background: #3a1424; overflow: hidden; margin-top: 2px; }
 .roster i b { display: block; height: 100%; background: #5cf08a; }
 .roster .rs.ko { opacity: .4; filter: grayscale(1); }
-.roster .rs.ko::after { content: "TUMBANG"; display: block; color: #ff8a95; }
+.roster .rs.ko::after { content: "KO"; display: block; color: #ff8a95; font-size: 9px; }
 .hud.ffa .plate { visibility: hidden; }
 .hud.ffa { top: calc(max(8px, env(safe-area-inset-top)) + 74px); }
 .flash { position: fixed; inset: 0; z-index: 8; background: #fff; opacity: 0; pointer-events: none; transition: opacity .25s; }
@@ -192,7 +192,7 @@ body.main .ctrl { top: calc(max(8px, env(safe-area-inset-top)) + 100px); bottom:
 .cheer.wait button { filter: saturate(.3); }
 .cheer button::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--cd, 0) * 100%); background: var(--ink); }
 .cheer.ffa button { display: none; }
-.cheer small { color: #fff; font-weight: 700; text-shadow: 1px 1px 0 var(--ink); font-size: 13px; }
+.cheer small { color: #fff; font-weight: 700; text-shadow: 1px 1px 0 var(--ink); font-size: 13px; max-width: calc(100vw - 240px); line-height: 1.2; }
 .roster { pointer-events: auto; }
 .roster .rs { background: none; border: 0; padding: 0; }
 .pad { position: fixed; z-index: 6; right: max(10px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 74px); grid-template-rows: 74px 74px; gap: 8px; touch-action: none; }
@@ -399,8 +399,9 @@ body.beku #game { filter: grayscale(.9) contrast(1.18) brightness(.95) sepia(.15
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="characters.js"></script>
 <script src="arcade.js"></script>
-<script src="models.js"></script>
-<script src="real3d.js"></script>
-<script src="ring.js"></script>
+<script src="models.js?v=6"></script>
+<script src="real3d.js?v=6"></script>
+<script src="anim.js?v=5"></script>
+<script src="ring.js?v=6"></script>
 </body>
 </html>

@@ -323,7 +323,7 @@
   function buildArena(id) {
     if (arenaGroup) world.remove(arenaGroup);
     arenaAnims.length = 0; ropes = [];
-    A = ARENAS[id]; A.id = id; if (id !== "kantor") A.tops = A.obst = A.glass = A.lift = null;
+    A = ARENAS[id]; A.id = id; if (id !== "kantor") A.tops = A.obst = A.glass = A.lift = A.solids = null;
     const g = new THREE.Group(); arenaGroup = g; world.add(g); seats = []; spots = [];
     const H = A.half, N = (n, x, y, z, ry, t, s) => { const m = put(Real.model(n, t), x, y, z, ry || 0, s); g.add(m); return m; };
     const floorTex = (draw, rep, size, rough = 0.8, y = A.fy) => { const t = Real.canvasTex(1024, 1024, draw, { rep }); const f = new THREE.Mesh(new THREE.PlaneGeometry(size, size), Real.texMat(t, { roughness: rough })); f.rotation.x = -Math.PI / 2; f.position.y = y + 0.012; f.receiveShadow = true; g.add(f); return f; };
@@ -399,7 +399,8 @@
     } else {
       g.add(B(2 * H + 1, A.fy, 2 * H + 1, 0x5f5e5c, 0, A.fy / 2 - 0.01, 0, { b: 0.06 }));
       floorTex((x, W) => { x.fillStyle = "#6f6e6b"; x.fillRect(0, 0, W, W); speck(x, W, 16000, ["#4a4947", "#8f8e8a", "#3a3937"], 0.35, 2.4); x.fillStyle = "#e9e6dd"; for (let k = 0; k < 6; k++) x.fillRect(90 + k * 168, 70, 12, 270); x.fillRect(90, 60, 852, 12); x.font = `90px ${FONT}`; x.globalAlpha = 0.8; x.fillText("P", 480, 620); }, 1, 2 * H + 0.9, 0.9);
-      N("truk", -(H - 1.6), A.fy, -(H - 2.9), 0); spots.push({ x: -(H - 1.6), z: -(H - 1.9), h: 3.45, name: "atap mobil box" }); N("mobil", H + 2.6, 0, 3, 0, { tint: 0x8c1f1a }); N("mobil", -2.2, 0, -(H + 2.4), Math.PI / 2, { tint: 0x9aa3ad }); for (let k = 0; k < 3; k++) N("kerucut", H - 0.3, A.fy, -2.4 + k * 1.6);
+      N("truk", -(H - 1.6), A.fy, -(H - 2.9), 0);
+      { const tx = -(H - 1.6), tz = -(H - 2.9), r = { x0: tx - 1.5, x1: tx + 1.5, z0: tz - 3.15, z1: tz + 3.25 }; A.obst = [r]; A.solids = [Object.assign({ h: A.fy + 3.45 }, r)]; A.tops = [Object.assign({ h: A.fy + 3.45 }, r)]; } /* mobil box padat: tidak bisa ditembus */ spots.push({ x: -(H - 1.6), z: -(H - 1.9), h: 3.45, name: "atap mobil box" }); N("mobil", H + 2.6, 0, 3, 0, { tint: 0x8c1f1a }); N("mobil", -2.2, 0, -(H + 2.4), Math.PI / 2, { tint: 0x9aa3ad }); for (let k = 0; k < 3; k++) N("kerucut", H - 0.3, A.fy, -2.4 + k * 1.6);
     }
     const D = A.seatD;
     [[0, -1], [-1, 0]].forEach(([sx, sz]) => {
@@ -411,7 +412,7 @@
       }
     });
     if (id === "kantor") [[-1, 0], [0, -1]].forEach(([sx, sz]) => { for (let r = 0; r < 2; r++) for (let k = 0; k < 12; k++) { const o = -H + 0.6 + k * 1.7 + r * 0.85, d = -(H + 1.4 + r * 1.15); if (sz && Math.abs(o - 3.4) < 1.6) continue; seats.push({ x: sx ? d : o, y: r * 0.4, z: sz ? d : o, face: sx ? Math.PI / 2 : 0 }); } g.add(B(sx ? 1.2 : 2 * H, 0.4, sz ? 1.2 : 2 * H, 0x3a3d45, sx ? -(H + 2.55) : 0, 0.2, sz ? -(H + 2.55) : 0, { r: 0.6 })); });
-    if (id === "gudang" || id === "warung" || id === "parkir") for (let k = 0; k < 7; k++) seats.push({ x: -H + 1.5 + k * 2, y: 0, z: H + 1.6 + (k % 2) * 0.6, face: Math.PI, front: 1 });
+    if (id === "gudang" || id === "warung" || id === "parkir") for (let k = 0; k < 7; k++) seats.push({ x: -H + 1.5 + k * 2, y: 0, z: -(H + 1.6 + (k % 2) * 0.6), face: 0, front: 1 });
     Real.bake(g);
     // papan tulisan penonton
     ["GAS TERUS!", "PULANG JAM 5!", "JANGAN MUKA!", "BOS DATANG!", "HANTAM PRINTER!"].forEach((t, i) => { const s = seats.filter((q) => !q.front)[(i * 11 + 4) % Math.max(1, seats.length)]; if (!s) return; const m = sign(t, ["#fff6df", "#ffd23f", "#f7b5c6", "#bfe3ff", "#d8f2c0"][i], "#8f1f16", 1.7, 0.62); const p = grp(m, Real.cyl(0.025, 1.1, 0x9a6236, 0, -0.75, -0.02, { t: 2 })); p.position.set(s.x, s.y + 3.75, s.z); p.rotation.y = s.face; g.add(p); arenaAnims.push((dt, tt) => { p.rotation.z = Math.sin(tt * (3 + S.hype * 5) + i) * 0.13; p.position.y = s.y + 3.75 + Math.abs(Math.sin(tt * 6 + i)) * S.hype * 0.4; }); });
@@ -754,7 +755,7 @@
       if (d > 12 || !canBeHit(o) || S.ride) return false;
       dropProp(f); if (f.grab) releaseGrab(f); const mesh = Real.model(s.obj, { tint: s.tint != null ? s.tint : 0xdfe3e8 }); world.add(mesh);
       const dir = dirTo(f, o), rev = s.obj === "truk", bike = s.obj === "sepeda", sp = bike ? 9 : rev ? 7.5 : 12, L = bike ? 1.1 : rev ? 3.1 : 2.3;
-      const x0 = f.x - dir.x * (bike ? 0 : L * 0.7), z0 = f.z - dir.z * (bike ? 0 : L * 0.7);
+      const inR = A.half - (bike ? 0.6 : L * 0.55), x0 = clamp(f.x - dir.x * (bike ? 0 : L * 0.7), -inR, inR), z0 = clamp(f.z - dir.z * (bike ? 0 : L * 0.7), -inR, inR);   // mobil muncul di dalam ring, tidak menembus tali
       S.ride = { f, o, mesh, dir, x: x0, z: z0, v: 0, sp, rev, bike, L, t: 0, hit: [], out: 0, kind: s.obj, beep: 0 }; f.state = "ram"; f.t = 0;
       mesh.position.set(x0, A.fy - (bike ? 0 : 0.0), z0); mesh.rotation.y = Math.atan2(dir.x, dir.z) + (rev ? Math.PI : 0); mesh.scale.setScalar(bike ? 1.15 : 0.92);
       if (!bike) { f.m.g.visible = false; dust(f.x, f.z, 16); }
@@ -798,10 +799,10 @@
         popText(o.x, A.fy + 4.2, o.z, tangkis ? "DITANGKIS!" : "MELESET!", tangkis ? "#8fd0ff" : "#f4ead8"); if (tangkis) { sfx.block(); v.multiplyScalar(-0.35); v.y = 4; KA.event("brawl_parry", 0); }
         if (p.prop) { p.prop.mesh = m; loose(p.prop, v, p.ax.clone().multiplyScalar(p.w * 0.5)); } else { bodies.add(m, { v, w: p.ax.clone().multiplyScalar(6), life: p.cat ? 1.6 : 6, junk: 1 }); } return false;
       }
-      o.react = 0.4; o.reactKind = "head";
+      o.react = o.react0 = 0.4; o.reactKind = "head";
       if (p.prop) { p.prop.mesh = m; const pr = p.prop; pr.holder = null; stop(0.09); Real.jolt(o.m, dir, 1.4); feed(say("prop", f, o, { p: PROPS[pr.kind].name.toUpperCase() }), true); const dead = wear(pr, P, dir.clone().multiplyScalar(3)); if (!dead) loose(pr, dir.clone().multiplyScalar(-2.5).setY(4), new V3(rand(-8, 8), rand(-8, 8), rand(-8, 8))); cine(o.x, o.z, pick(["KENA TELAK!", "PLETAK!", "BRUAK!"]), f, 2.4); fall(o, dir, 4.6, 2.8, { head: 5 }); down(o, 1.2); damage(o, PROPS[pr.kind].dmg * 0.85 * (0.8 + f.st.power * 0.04), f, { big: true, dir }); return false; }
       if (p.cat) { sfx.meow(); bits.put("serpih", P.x, P.y, P.z, 14, { color: ["#e0862f", "#f6e6cf"], size: 0.5, speed: 2.4, life: 2 }); cine(o.x, o.z, "CAKAR KUCING!", f, 2.6); feed(`Kucing ${f.c.name} loncat ke muka ${o.c.name}! 🐈`, true); Real.jolt(o.m, dir, 1.2); damage(o, 12, f, { big: true, dir }); if (isUp(o) && o.state !== "down") { o.state = "stun"; o.stunT = 1.6; o.t = 0; o.cat = { m, t: 1.5 }; } else bodies.add(m, { v: new V3(2, 4, 2), life: 1.5, junk: 1 }); KA.event("kucing", 1); return false; }
-      if (p.light) { o.react = 0.3; o.reactKind = "head"; Real.jolt(o.m, dir, 0.6); damage(o, 4, f, { dir }); sfx.hantam("plastik", false); bits.put("serpih", P.x, P.y, P.z, 8, { color: ["#c98a3a", "#8a5a22"], size: 0.4, speed: 2, life: 2 }); popText(o.x + rand(-0.6, 0.6), A.fy + 4 + rand(0, 0.8), o.z, pick(["PANAS!", "ADUH!", "HOT!"]), "#ffb04a", 1.6); bodies.add(m, { v: dir.clone().multiplyScalar(-2).setY(3), w: new V3(6, 3, 2), life: 2.5, junk: 1 }); return false; }
+      if (p.light) { o.react = o.react0 = 0.3; o.reactKind = "head"; Real.jolt(o.m, dir, 0.6); damage(o, 4, f, { dir }); sfx.hantam("plastik", false); bits.put("serpih", P.x, P.y, P.z, 8, { color: ["#c98a3a", "#8a5a22"], size: 0.4, speed: 2, life: 2 }); popText(o.x + rand(-0.6, 0.6), A.fy + 4 + rand(0, 0.8), o.z, pick(["PANAS!", "ADUH!", "HOT!"]), "#ffb04a", 1.6); bodies.add(m, { v: dir.clone().multiplyScalar(-2).setY(3), w: new V3(6, 3, 2), life: 2.5, junk: 1 }); return false; }
       stop(0.1); sfx.heavy(); sfx.hantam({ laptop: "kaca", tas: "plastik", kardus: "kardus", gorengan: "plastik", bola: "bola", sp: "kardus" }[p.kind] || "kayu", true); cine(o.x, o.z, p.stun ? "PUSING!" : "KENA!", f, 2.4); feed(`${p.name} dari ${f.c.name} mendarat di ${o.c.name}!`, true); debris(p.kind, P, dir.clone().multiplyScalar(-1.5), true);
       if (p.kind === "bola" || p.kind === "tas" || p.kind === "laptop") bodies.add(m, { v: dir.clone().multiplyScalar(-4).setY(5), w: new V3(8, 4, 2), life: 6, junk: 1, e: p.kind === "bola" ? 0.75 : 0.3 }); else world.remove(m);
       Real.jolt(o.m, dir, 1.5); if (!p.stun) { fall(o, dir, 4.8, 3, { head: 5 }); down(o, 1.2); } damage(o, p.stun ? 8 : 13, f, { big: true, dir });
@@ -848,7 +849,7 @@
     if (mv.arm != null && f.inj.arm[mv.arm] > 12) dmg *= 0.8;                       // tangan sakit: pukulan lemah
     if (mv.low || (mv.leg != null && !mv.high && mv.target === "body" && Math.random() < 0.5)) o.inj.leg[Math.random() < 0.5 ? 0 : 1] += dmg * 1.6;
     else if (mv.target === "body") o.inj.body += dmg; else o.inj.head += dmg;
-    f.act.hit = true; o.react = 0.3; o.reactKind = mv.target === "body" ? "body" : "head";
+    f.act.hit = true; o.react = o.react0 = 0.3; o.reactKind = mv.target === "body" ? "body" : "head";
     const push = 0.22 + dmg * 0.03 + (mv.push || 0); o.x += dir.x * push; o.z += dir.z * push;
     const side = mv.arm === 0 || mv.leg === 0 ? 1 : -1, big = dmg >= 5.5, P = f.m.pts[mv.leg != null ? (mv.leg ? ID.FR : ID.FL) : mv.arm ? ID.AR : ID.AL];
     Real.jolt(o.m, dir, (mv.target === "body" ? -0.3 : 0.55) + dmg * 0.07, mv.up ? 1 : 0, mv.arc ? side * 1.2 : 0); stop(big ? 0.075 : 0.035); shake(big ? 0.42 : 0.18);
@@ -986,7 +987,9 @@
       case "ram": {
         const R = S.ride; if (!R) { f.state = "free"; f.m.g.visible = true; break; } R.t += dt;
         if (R.t > 0.35 && !R.stopT) {
-          R.v = Math.min(R.sp, R.v + R.sp * 2.4 * dt);
+          // ujung depan mobil tidak boleh lewat tali: ngerem sebelum tepi
+          const fx = R.x + R.dir.x * R.L * 0.62, fz = R.z + R.dir.z * R.L * 0.62, room = (A.half - 0.35) - Math.max(Math.abs(fx), Math.abs(fz)) - ((A.solids || []).some((r) => fx > r.x0 - 0.3 && fx < r.x1 + 0.3 && fz > r.z0 - 0.3 && fz < r.z1 + 0.3) ? 9 : 0);
+          R.v = Math.min(R.sp, R.v + R.sp * 2.4 * dt, Math.max(0, room) * 7);
           if (isUp(R.o) && !R.hit.length) { const want = Math.atan2(R.o.x - R.x, R.o.z - R.z), cur = Math.atan2(R.dir.x, R.dir.z), na = cur + clamp(wrapA(want - cur), -1.6 * dt, 1.6 * dt); R.dir.set(Math.sin(na), 0, Math.cos(na)); }
           R.x += R.dir.x * R.v * dt; R.z += R.dir.z * R.v * dt; R.mesh.position.set(R.x, A.fy + (R.bike ? 0 : Math.abs(Math.sin(R.t * 30)) * 0.03 * Math.min(1, R.v / 4)), R.z); R.mesh.rotation.z = R.bike ? 0 : Math.sin(R.t * 23) * 0.006 * R.v; R.mesh.rotation.y = Math.atan2(R.dir.x, R.dir.z) + (R.rev ? Math.PI : 0);
           if (R.rev && (R.beep -= dt) < 0) { R.beep = 0.3; beep(1180, 0.15, "square", 0.08); popText(R.x, A.fy + 4.4, R.z, "TIT!", "#ffd84a", 1.4); }
@@ -999,7 +1002,9 @@
             bits.put("serpih", x.x, A.fy + 1.5, x.z, 16, { color: ["#cfd5dc", "#33363c"], speed: 3, life: 3 }); cine(x.x, x.z, R.bike ? "KRING! BRUK!" : R.rev ? "TIT TIT... BRAK!" : "DITABRAK!", f, 2.0);
             feed(R.bike ? `${f.c.name} gowes kencang dan menyeruduk ${x.c.name}! 🚲` : R.rev ? `Mobil box ${f.c.name} mundur pelan... dan ${x.c.name} tidak sempat kabur! 🚚` : `${f.c.name} masuk ring nyetir mobil dan menabrak ${x.c.name}! 🚗`, true);
           } });
-          const lim = A.half + (R.bike ? -0.5 : 1.2); if (R.hit.length && R.t > 0.35) R.out += R.v * dt; if (R.out > 2.2 || R.t > 3.2 || Math.abs(R.x) > lim || Math.abs(R.z) > lim) { R.stopT = 0.001; R.v = 0; sfx.whiff(); }
+          if (R.hit.length && R.t > 0.35) R.out += R.v * dt; if (R.out > 2.2 || R.t > 3.2 || room < 0.08) { R.stopT = 0.001; R.v = 0; if (room < 0.08 && !R.bike) { shake(0.35); sfx.hantam("kardus", false); } else sfx.whiff(); }
+          // orang yang tidak ditabrak (sedang diam/beku) didorong minggir, bukan ditembus
+          const px = -R.dir.z, pz = R.dir.x; S.f.forEach((x) => { if (x === f || R.hit.includes(x) || !x.m.g.visible || x.m.rag) return; const rx = x.x - R.x, rz = x.z - R.z, al = rx * R.dir.x + rz * R.dir.z, la = rx * px + rz * pz, W2 = R.bike ? 0.7 : 1.15; if (Math.abs(al) < R.L * 0.75 && Math.abs(la) < W2) { const k = Math.min(W2 - Math.abs(la), 6 * dt + 0.02) * (la < 0 ? -1 : 1); x.x = clamp(x.x + px * k, -limit(), limit()); x.z = clamp(x.z + pz * k, -limit(), limit()); } });
         }
         if (R.bike) { f.x = R.x; f.z = R.z; f.a = Math.atan2(R.dir.x, R.dir.z); f.ph += R.v * dt * 1.6; }
         if (R.stopT) { R.stopT += dt; if (R.stopT > 0.35 && !R.bike && !f.m.g.visible) { const sx = Math.cos(f.a) * 1.6; f.x = clamp(R.x + Math.cos(Math.atan2(R.dir.x, R.dir.z)) * 1.7, -limit(), limit()); f.z = clamp(R.z - Math.sin(Math.atan2(R.dir.x, R.dir.z)) * 1.7, -limit(), limit()); f.m.g.visible = true; dust(f.x, f.z, 10); } if (R.stopT > (R.bike ? 0.5 : 1.3)) endRide(); }
@@ -1037,7 +1042,7 @@
       default: break;
     }
   }
-  function getUp(f, think) { f.state = "free"; f.counting = false; f.think = think; f.mash = 0; f.m.pose.py = -0.72; f.m.pose.pp = 0.5; Real.ragOff(f.m, 0.5); f.lx = f.x; f.lz = f.z; }
+  function getUp(f, think) { f.state = "free"; f.counting = false; f.think = think; f.mash = 0; f.m.pose.py = -0.72; f.m.pose.pp = 0.5; f.m.pv = {}; { const P = f.m.pts, I = Real.ID, dx = P[I.HD].x - (P[I.HL].x + P[I.HR].x) / 2, dz = P[I.HD].z - (P[I.HL].z + P[I.HR].z) / 2; if (dx * dx + dz * dz > 0.04) f.a = Math.atan2(dx, dz); } Real.ragOff(f.m, 0.9); f.lx = f.x; f.lz = f.z; }
   // pasang badan lawan pada posisi tertentu: c tengah badan, U arah kepala, F arah muka
   function pinTorso(o, c, U, F, w) {
     const R = new V3().crossVectors(U, F), D = Real.DIM, P = [[ID.HL, -D.hx, -0.52], [ID.HR, D.hx, -0.52], [ID.SL, -D.sx, 0.52], [ID.SR, D.sx, 0.52]];
@@ -1047,7 +1052,7 @@
   const dirL = (f, x, y, z) => { const s = Math.sin(f.a), c = Math.cos(f.a); return new V3(x * c + z * s, y, -x * s + z * c); };
   const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   function landed(f, o, dmg, label, dir) {
-    o.m.pins.length = 0; const lim = A.half; o.x = clamp(o.x, -lim, lim); o.z = clamp(o.z, -lim, lim); sfx.slam(); dust(o.x, o.z, 16); shake(0.95); stop(0.1); cine(o.x, o.z, label, f, 1); o.state = "down"; o.downT = 1.4; o.y = 0; f.grab = null;
+    o.m.pins.length = 0; const lim = A.half; { const dx = o.x - f.x, dz = o.z - f.z, d = Math.hypot(dx, dz); if (d < 1.2) { const ux = d > 0.05 ? dx / d : Math.sin(f.a), uz = d > 0.05 ? dz / d : Math.cos(f.a), sh = 1.2 - d; o.x += ux * sh; o.z += uz * sh; for (const P of o.m.pts) { P.x += ux * sh; P.z += uz * sh; } } } o.x = clamp(o.x, -lim, lim); o.z = clamp(o.z, -lim, lim); sfx.slam(); dust(o.x, o.z, 16); shake(0.95); stop(0.1); cine(o.x, o.z, label, f, 1); o.state = "down"; o.downT = 1.4; o.y = 0; f.grab = null;
     for (let i = 0; i < 13; i++) { const p = o.m.pts[i], q = o.m.prev[i]; q.lerp(p, 0.7); q.y = p.y + 0.02; }
     S.f.forEach((x) => { if (x !== f && x !== o && x.state === "free" && dist(x, o) < 2) Real.jolt(x.m, dirTo(o, x), 0.5); }); damage(o, dmg * (0.8 + f.st.power * 0.04), f, { big: true, dir });
   }
@@ -1056,14 +1061,14 @@
     if (!o || !isUp(o) || o.state !== "grabbed") { if (G) releaseGrab(f); f.state = f.state === "grab" ? (f.t > 0.9 || !G ? "free" : "free") : f.state; return; }
     const t = f.t, w = clamp(t / 0.22, 0.08, 0.95);
     if (G.kind === "slam") {
-      const up = ease((t - 0.2) / 0.42), dn = ease((t - 1.0) / 0.15), y = lerp(lerp(1.85, 3.15, up), 0.4, dn), z = lerp(lerp(0.75, 0.08, up), 1.35, dn), k = ease((t - 0.18) / 0.4);
+      const up = ease((t - 0.2) / 0.42), dn = ease((t - 1.0) / 0.15), y = lerp(lerp(2.0, 3.85, up), 0.4, dn), z = lerp(lerp(0.85, 0.4, up), 1.45, dn), k = ease((t - 0.18) / 0.4);
       const U = dirL(f, k, 1 - k + 0.001, 0).normalize(), F = dirL(f, 0, k, -(1 - k) - 0.001).normalize(); F.addScaledVector(U, -F.dot(U)).normalize(); pinTorso(o, loc(f, 0, y, z), U, F, w); G.c = [y, z, up, dn];
       if (t > 0.6 && !G.said) { G.said = 1; S.hype = 1; crowdRoar(1); }
       if (t >= 1.15) { feed(say("slam", f, o), true); landed(f, o, 13, "BANTING!", dirL(f, 0, 0, 1)); f.t = 0; f.state = "reach"; f.think = 0.4; }
     } else if (G.kind === "suplex") {
-      const th = -2.75 * Math.pow(clamp((t - 0.25) / 0.6, 0, 1), 1.5), c = Math.cos(th), s = Math.sin(th), R = (y, z) => [y * c - z * s, y * s + z * c], pv = [0.95, -0.15], [cy, cz] = R(0.95, 0.85), U = R(1, 0), F = R(0, -1);
+      const th = -2.75 * Math.pow(clamp((t - 0.25) / 0.6, 0, 1), 1.5), c = Math.cos(th), s = Math.sin(th), R = (y, z) => [y * c - z * s, y * s + z * c], pv = [0.95, -0.15], [cy, cz] = R(0.75, 1.15), U = R(1, 0), F = R(0, -1);
       pinTorso(o, loc(f, 0, Math.max(0.35, pv[0] + cy), pv[1] + cz), dirL(f, 0, U[0], U[1]), dirL(f, 0, F[0], F[1]), w); G.th = th;
-      if (t >= 0.85) { feed(say("suplex", f, o), true); landed(f, o, 15, "SUPLEX!", dirL(f, 0, 0, -1)); Real.ragOn(f.m, new V3(0, -1, 0)); f.state = "down"; f.downT = 0.45; }
+      if (t >= 0.85) { feed(say("suplex", f, o), true); landed(f, o, 15, "SUPLEX!", dirL(f, 0, 0, -1)); Real.ragOn(f.m, dirL(f, 0, -1.2, 1.4)); f.state = "down"; f.downT = 0.45; }
     } else if (G.kind === "choke") {
       const c = loc(f, 0, 0, 0.95); o.x = lerp(o.x, c.x, Math.min(1, dt * 12)); o.z = lerp(o.z, c.z, Math.min(1, dt * 12)); o.a = f.a + Math.PI; G.tick += dt;
       if (G.tick >= 0.3) { G.tick = 0; damage(o, G.kunci ? 4 : 2.6, f, {}); Real.jolt(o.m, dirL(f, rand(-1, 1), 0, 0.5), 0.5); }
@@ -1142,6 +1147,7 @@
   // batas arena untuk badan yang jatuh
   const ragWall = (p, i, Bd) => {
     if (Bd.out) return;
+    if (A.solids) for (const r of A.solids) { if (p.y > r.h - 0.2 || p.x <= r.x0 || p.x >= r.x1 || p.z <= r.z0 || p.z >= r.z1) continue; const q = Bd.prev[i], d = [[p.x - r.x0, "x", r.x0], [r.x1 - p.x, "x", r.x1], [p.z - r.z0, "z", r.z0], [r.z1 - p.z, "z", r.z1]].sort((a, b) => a[0] - b[0])[0]; const sp = Math.abs(p[d[1]] - q[d[1]]) * 60; p[d[1]] = d[2] + (d[2] === r.x0 || d[2] === r.z0 ? -0.01 : 0.01); q[d[1]] = lerp(q[d[1]], p[d[1]], 0.6); if (sp > 6 && i === ID.HD) { shake(0.25); sfx.hantam("kardus", false); } }
     if (A.glass) { const q = Bd.prev[i]; for (const G of A.glass) { if (G.broken || G.edge || p.y > A.fy + 2.05) continue; const ax = G.z0 === G.z1, c = ax ? G.z0 : G.x0, a0 = ax ? q.z : q.x, a1 = ax ? p.z : p.x, u = ax ? p.x : p.z, u0 = ax ? G.x0 : G.z0, u1 = ax ? G.x1 : G.z1; if (u < u0 - 0.05 || u > u1 + 0.05) continue; const s0 = a0 - c, s1 = a1 - c; if (s0 * s1 < 0 || Math.abs(s1) < 0.1 && Math.abs(s0) >= Math.abs(s1)) { const sp = Math.abs(a1 - a0) * 60; if (sp > 5.5 && i !== ID.FL && i !== ID.FR) breakGlass(G, p, new V3(p.x - q.x, 0, p.z - q.z), Bd); else { const sd = Math.sign(s0) || 1; if (ax) p.z = c + sd * 0.1; else p.x = c + sd * 0.1; } } } } const e = A.edge === "ropes" ? 4.95 : A.edge === "walls" ? A.half + 0.35 : 99, top = A.edge === "ropes" ? 2.4 : 9;
     if (p.y > A.fy + top) return;
     if (A.edge === "walls" && (Math.abs(p.x) > e || Math.abs(p.z) > e) && [ID.SL, ID.SR, ID.HL, ID.HR, ID.HD].includes(i)) { const q = Bd.prev[i], ax = Math.abs(p.x) > e ? "x" : "z", sg = Math.sign(p[ax]), sp = (Math.abs(p[ax]) - Math.abs(q[ax])) * 60; if (sp > 5.5) { if (A.glass && sg < 0) { const u = ax === "x" ? p.z : p.x, G = A.glass.find((g2) => g2.edge && !g2.broken && (ax === "x" ? g2.x0 === g2.x1 && u >= g2.z0 && u <= g2.z1 : g2.z0 === g2.z1 && u >= g2.x0 && u <= g2.x1)); if (G) breakGlass(G, p, new V3(p.x - q.x, 0, p.z - q.z), Bd); else wallSlam(Bd, p, ax, sg, sp); } else wallSlam(Bd, p, ax, sg, sp); } }
@@ -1182,7 +1188,7 @@
       const el = $("rest-t"); if (el) el.textContent = Math.ceil(Math.max(0, S.restT)) + " dtk"; if (S.restT <= 0) startRound();
     } else if (S.phase === "end" || S.phase === "over") { S.f.forEach((f) => { if (["air", "ko", "grab", "down", "stun", "swim", "swing", "punch", "reach", "lift", "hurl", "lob", "zw", "ram", "tikus", "hack", "nasihat", "dengar", "tapa", "dodong", "kerja", "elus", "thr"].includes(f.state)) stepFighter(f, dt); }); stepProjs(dt); stepProps(dt); }
     else stepProps(dt);
-    stepRag(dt); S.hype = Math.max(0, S.hype - dt * 0.4);
+    if (S.ride && S.phase !== "fight") endRide(); stepRag(dt); S.hype = Math.max(0, S.hype - dt * 0.4);
     if (S.ref) {
       const up = S.f.filter((f) => !f.gone), mx = up.reduce((s, f) => s + f.x, 0) / Math.max(1, up.length), mz = up.reduce((s, f) => s + f.z, 0) / Math.max(1, up.length), R = S.ref, dn = S.f.find((f) => f.state === "down" && f.counting);
       let tx, tz; if (dn) { const cy = S.camYaw ?? S.yaw; tx = clamp(dn.x - Math.sin(cy) * 1.1 + Math.cos(cy) * 0.9, -A.half, A.half); tz = clamp(dn.z - Math.cos(cy) * 1.1 - Math.sin(cy) * 0.9, -A.half, A.half); } else { const cy = S.camYaw ?? S.yaw, sd = R.side || (R.side = 1); let ox = -Math.sin(cy) * 2.4 + Math.cos(cy) * 2.0 * sd, oz = -Math.cos(cy) * 2.4 - Math.sin(cy) * 2.0 * sd; tx = clamp(mx + ox, -A.half + 0.4, A.half - 0.4); tz = clamp(mz + oz, -A.half + 0.4, A.half - 0.4); if (Math.hypot(tx - mx, tz - mz) < 1.6) { R.side = -sd; tx = clamp(mx - Math.sin(cy) * 2.4 - Math.cos(cy) * 2.0 * sd, -A.half + 0.4, A.half - 0.4); tz = clamp(mz - Math.cos(cy) * 2.4 + Math.sin(cy) * 2.0 * sd, -A.half + 0.4, A.half - 0.4); } }
@@ -1328,6 +1334,9 @@
   }
 
   // ================= pose & animasi =================
+  // waktu puncak klip (tangan paling depan) & penyaring angka pose
+  const CK_BODY = /^(pp|py|pr|pyw|cp|cy|cr|hp|hr)$/, CK_NOFEET = /^(?!f\d|t\d)/, PEAK = {};
+  const clipPeak = (nm, arm) => { const key = nm + arm; if (PEAK[key] != null) return PEAK[key]; const A = window.KA_ANIM, c = A.clips[nm], K = A.keys.length, j = A.keys.indexOf("h" + arm + "z"); let b = 0; for (let i = 1; i < c.n; i++) if (c.d[i * K + j] > c.d[b * K + j]) b = i; return (PEAK[key] = b / A.fps); };
   const P0 = Real.POSE0(), KEYS = Object.keys(P0), T9 = {}, WP = new V3(), WQ = new Q4(), WE = new THREE.Euler(), WS = new V3(1, 1, 1), WM = new THREE.Matrix4(), wv = new V3();
   const back = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, snap = (t) => { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); };
   const lp = (o, p) => { const s = Math.sin(o.a), c = Math.cos(o.a), dx = p.x - o.x, dz = p.z - o.z; return [dx * c - dz * s, p.y - A.fy, dx * s + dz * c]; };
@@ -1368,9 +1377,9 @@
     const st2 = f.state, sp = Math.hypot(f.vf, f.vs), mv = clamp(sp / 1.6, 0, 1), br = Math.sin(t * 3.1 + f.i * 2), tired = f.sta < 30 ? 1 : 0; let rate = 15;
     const o = f.target || null, dd = o ? dist(f, o) : 2, camR = wrapA(S.camYaw - f.a); let look = o && !ref ? 0 : 0;
     // kuda-kuda: lutut sedikit tekuk, badan serong, napas
-    q.py = -0.07 - 0.03 * br - 0.03 * Math.abs(Math.sin(t * 6 + f.i)) * (1 - mv); q.cy = 0.3; q.pyw = 0.15; q.cp = 0.1 + tired * 0.18; q.hp = tired * 0.12; q.hy = look + clamp(camR * 0.28, -0.42, 0.42);
+    q.py = -0.07 - 0.03 * br - 0.03 * Math.abs(Math.sin(t * 6 + f.i)) * (1 - mv); q.cy = 0.3; q.pyw = 0.15; q.cp = 0.1 + tired * 0.18; q.hp = tired * 0.12; q.hy = look + clamp(camR * 0.28, -0.42, 0.42) * clamp((2.6 - Math.abs(camR)) / 0.8, 0, 1);
     q.h0x = -0.22; q.h0y = 2.52 + 0.03 * br - tired * 0.3; q.h0z = 0.66; q.h1x = 0.2; q.h1y = 2.5 - 0.03 * br - tired * 0.3; q.h1z = 0.5;
-    f.ph += sp * dt * 3.4; const step = (i, k = 1) => { const a = f.ph + i * Math.PI, sw = Math.sin(a), L2 = clamp(sp * 0.16, 0, 0.42) * k; q["f" + i + "x"] = lerp(P0["f" + i + "x"], (i ? 0.17 : -0.17), mv * 0.5) + sw * L2 * (f.vs / (sp + 0.01)); q["f" + i + "z"] = P0["f" + i + "z"] * (1 - mv * 0.75) + sw * L2 * (f.vf / (sp + 0.01)); q["f" + i + "y"] = Math.max(0, Math.cos(a)) * 0.2 * mv; q["t" + i] = -sw * 0.35 * mv + Math.max(0, Math.cos(a)) * 0.35 * mv; };
+    f.ph += sp * dt * 3.4; const step = (i, k = 1) => { const a = f.ph + i * Math.PI, sw = Math.sin(a), L2 = 0.46 * k * mv; q["f" + i + "x"] = lerp(P0["f" + i + "x"], (i ? 0.17 : -0.17), mv * 0.5) + sw * L2 * (f.vs / (sp + 0.01)); q["f" + i + "z"] = P0["f" + i + "z"] * (1 - mv * 0.75) + sw * L2 * (f.vf / (sp + 0.01)); q["f" + i + "y"] = Math.max(0, Math.cos(a)) * 0.2 * mv; q["t" + i] = -sw * 0.35 * mv + Math.max(0, Math.cos(a)) * 0.35 * mv; };
     step(0); step(1); q.py -= Math.abs(Math.sin(f.ph)) * 0.05 * mv; q.pp = clamp(f.vf * 0.03, -0.1, 0.16); q.pr = -clamp(f.vs * 0.02, -0.08, 0.08);
     if (ref) { // wasit
       q.cy = q.pyw = 0; q.f0x = -0.2; q.f1x = 0.2; q.cp = 0.05; q.h0x = -0.4; q.h0y = 1.5; q.h0z = 0.25; q.h1x = 0.4; q.h1y = 1.5; q.h1z = 0.25; q.hy = clamp(camR * 0.3, -0.5, 0.5);
@@ -1382,7 +1391,7 @@
       if (f.zap > 0) { f.zap -= dt; const r = () => rand(-0.22, 0.22); q.h0x = -0.8; q.h1x = 0.8; q.h0y = q.h1y = 2.6; q.hr = r() * 2; q.cr = r(); q.pr = r(); q.h0y += r() * 2; q.h1y += r() * 2; q.f0y = Math.abs(r()); rate = 60; if (Math.random() < dt * 40) { const b = m.pts[(Math.random() * 13) | 0]; bits.put("percik", b.x, b.y, b.z, 3, { speed: 3.5, life: 0.3, color: "#9fd8ff" }); } }
       if (f.cat) { q.h0x = -0.12; q.h1x = 0.12; q.h0y = q.h1y = 2.95; q.h0z = q.h1z = 0.62; rate = 30; q.hr = Math.sin(t * 22) * 0.35; q.cr = Math.sin(t * 17) * 0.2; } }
     else if (st2 === "fetch") { q.pp = 0.18; q.cp = 0.2; q.h0y = 1.9 + Math.sin(f.ph) * 0.2; q.h1y = 1.9 - Math.sin(f.ph) * 0.2; q.h0z = 0.4 + Math.sin(f.ph) * 0.3; q.h1z = 0.4 - Math.sin(f.ph) * 0.3; q.h0x = -0.5; q.h1x = 0.5; }
-    else if (st2 === "lift") { const k = f.t < 0.2 ? back(f.t / 0.2) : 1 - back((f.t - 0.2) / 0.3); q.py = -0.62 * k - 0.07; q.pp = 0.7 * k; q.cp = 0.35 * k; q.cy = 0; q.pz = -0.12 * k; q.f0z = 0.2; q.f1z = -0.1; q.h0x = -0.3; q.h1x = 0.3; q.h0y = q.h1y = lerp(1.7, 0.35, k); q.h0z = q.h1z = 0.85; rate = 26; }
+    else if (st2 === "lift") { const k = f.t < 0.2 ? back(f.t / 0.2) : 1 - back((f.t - 0.2) / 0.3); q.py = -0.95 * k - 0.07; q.pp = 0.3 * k; q.cp = 0.3 * k; q.cy = q.pyw = 0; q.pz = -0.12 * k; q.f0x = -0.32; q.f1x = 0.32; q.f0z = 0.15; q.f1z = -0.05; q.e0 = q.e1 = 0.5; q.h0x = -0.3; q.h1x = 0.3; q.h0y = q.h1y = lerp(1.7, 0.35, k); q.h0z = q.h1z = 0.85; rate = 26; }
     else if (st2 === "climbTo") { q.pp = 0.15; }
     else if (st2 === "perch") { const k = back(f.t / 0.5); if (k < 1) { q.h0y = q.h1y = 2.7 - k; q.h0z = q.h1z = 0.75; q.f0y = 0.5 * Math.sin(k * 9); q.f1y = 0.5 * Math.cos(k * 9); q.pp = 0.3; } else { const u = back((f.t - 0.55) / 0.35); q.f0z = 0.06; q.f1z = -0.06; q.f0x = -0.13; q.f1x = 0.13; q.py = -0.1 - Math.max(0, f.t - 0.88) * 2.4; q.h0x = -0.75; q.h1x = 0.75; q.h0y = q.h1y = lerp(1.9, 3.35, u); q.h0z = q.h1z = 0.1; q.cp = -0.1; q.cy = 0; q.pyw = 0; } rate = 20; }
     else if (st2 === "air" && !m.rag) { const k = clamp(f.t / 0.45, 0, 1); q.py = 0.0; q.pp = lerp(0.2, 1.25, k); q.cp = -0.1; q.cy = lerp(0, 0.9, k); q.hp = -0.9 * k; q.f0x = -0.2; q.f1x = 0.2; q.f0y = lerp(0.1, 0.95, k); q.f1y = lerp(0.3, 1.25, k); q.f0z = lerp(0, -1.05, k); q.f1z = lerp(0, -0.85, k); q.h0x = -0.9; q.h0y = 2.4; q.h0z = 0.6; q.h1x = 0.1; q.h1y = 1.55; q.h1z = 1.45; rate = 18; }
@@ -1437,7 +1446,21 @@
       }
     } else if (st2 === "lob" && f.sig && f.sig.kick) { const k = f.t < 0.42 ? back(f.t / 0.42) : 1 - back((f.t - 0.5) / 0.3), hit = f.t >= 0.42 && f.t < 0.6 ? snap((f.t - 0.42) / 0.08) : 0; q.cy = q.pyw = 0; q.f1y = lerp(0.35 * k, 1.1, hit); q.f1z = lerp(-0.7 * k, 1.0, hit); q.f1x = 0.18; q.t1 = hit ? -0.9 : 0.4; q.f0z = 0.1; q.f0x = -0.15; q.pp = -0.1 - 0.25 * hit; q.cp = 0.2 * k; q.h0x = -0.7; q.h1x = 0.6; q.h0y = q.h1y = 2.4; q.h0z = q.h1z = 0.1; q.hp = 0.4 * k; rate = hit ? 60 : 18;
     } else if (st2 === "lob") { const k = f.t < 0.5 ? back(f.t / 0.4) : 1 - snap((f.t - 0.5) / 0.12); q.h1x = 0.45; q.h1y = lerp(2.2, 3.3, k); q.h1z = lerp(1.2, -0.45, k); q.h0y = 2.6; q.h0z = 0.95; q.cy = lerp(0.75, -0.7, k); q.pyw = q.cy * 0.4; q.cp = lerp(0.35, -0.2, k); q.pz = f.t > 0.5 ? 0.25 : -0.1; rate = f.t > 0.5 ? 50 : 18; }
-    if (f.react > 0 && ["free", "stun", "punch"].includes(st2) && !ref) { const k = clamp(f.react * 5, 0, 1); if (f.reactKind === "dodge") { q.px = 0.28 * k * (f.dodgeS || 1); q.pr = -0.2 * k * (f.dodgeS || 1); q.cr = -0.35 * k * (f.dodgeS || 1); q.py -= 0.25 * k; rate = 28; } else if (f.reactKind === "block") { q.h0x = -0.16; q.h0y = 2.86; q.h0z = 0.48; q.h1x = 0.16; q.h1y = 2.82; q.h1z = 0.44; q.cp += 0.2; rate = 30; } else if (f.reactKind === "body") { q.cp += 0.55 * k; q.pz -= 0.15 * k; q.h0y = 1.75; q.h1y = 1.75; q.h0z = q.h1z = 0.35; } else { q.pz -= 0.18 * k; q.h0y -= 0.3 * k; q.h1y -= 0.3 * k; } }
+    // ---------- klip gerakan asli (Quaternius UAL, anim.js) ----------
+    if (window.KA_ANIM && !ref) {
+      const a = f.act, mv3 = a && a.mv;
+      if (st2 === "punch" && mv3 && mv3.leg == null && !mv3.arc && !mv3.up && !mv3.chain && !mv3.elbow && !mv3.palm) {
+        const nm = mv3.arm ? "Punch_Cross" : "Punch_Jab", pk = clipPeak(nm, mv3.arm), L = Real.clipLen(nm);
+        const tt = a.t < a.wind ? pk * (a.t / a.wind) : pk + (L - pk) * clamp((a.t - a.wind) / (mv3.act + mv3.rec), 0, 1);
+        Real.clip(nm, tt, q, 0.75, false, CK_BODY); rate = Math.max(rate, 30);
+      } else if (st2 === "celebrate" && f.i % 2) { Real.clip("Dance_Loop", f.t, q, 1, true); rate = 24; }
+      else if (st2 === "dodong" && f.dk === "chat") { Real.clip("Idle_TalkingPhone_Loop", t + f.i, q, 1, true); rate = 14; }
+      else if (st2 === "dodong" && f.dk === "joget") { Real.clip("Dance_Loop", t + f.i, q, 1, true); rate = 24; }
+      else if (st2 === "nasihat") { Real.clip("Idle_Talking_Loop", t, q, 1, true); rate = 12; }
+      else if (st2 === "lob" && !(f.sig && f.sig.kick)) { const L = Real.clipLen("OverhandThrow"), pk = clipPeak("OverhandThrow", 1); Real.clip("OverhandThrow", f.t < 0.5 ? pk * f.t / 0.5 : pk + (L - pk) * clamp((f.t - 0.5) / 0.45, 0, 1), q, 0.85, false, CK_NOFEET); rate = 40; }
+      if (f.react > 0 && (f.reactKind === "head" || f.reactKind === "body") && ["free", "stun", "punch"].includes(st2)) { const nm = f.reactKind === "body" ? "Hit_Chest" : "Hit_Head"; const u = clamp(1 - f.react / (f.react0 || 0.3), 0, 1); Real.clip(nm, u * Real.clipLen(nm) * 0.85, q, 0.9 * Math.sin(Math.PI * Math.min(1, u * 1.15)), false, CK_NOFEET, true); rate = Math.max(rate, 26); }
+    }
+    if (f.react > 0 && ["free", "stun", "punch"].includes(st2) && !ref) { const k = clamp(f.react * 5, 0, 1); if (f.reactKind === "dodge") { q.px = 0.28 * k * (f.dodgeS || 1); q.pr = -0.2 * k * (f.dodgeS || 1); q.cr = -0.35 * k * (f.dodgeS || 1); q.py -= 0.25 * k; rate = 28; } else if (f.reactKind === "block") { q.h0x = -0.16; q.h0y = 2.86; q.h0z = 0.48; q.h1x = 0.16; q.h1y = 2.82; q.h1z = 0.44; q.cp += 0.2; rate = 30; } else if (window.KA_ANIM) { /* kena pukul: pakai klip Hit_Head / Hit_Chest di atas */ } else if (f.reactKind === "body") { q.cp += 0.55 * k; q.pz -= 0.15 * k; q.h0y = 1.75; q.h1y = 1.75; q.h0z = q.h1z = 0.35; } else { q.pz -= 0.18 * k; q.h0y -= 0.3 * k; q.h1y -= 0.3 * k; } }
     // ---------- barang di tangan ----------
     if (f.prop) {
       const W = WEAP[f.prop.kind], hv = W.style === "berat", one = W.style === "satu", [tw, ts] = SWT[W.style], sd = f.side || 1; let K = 14; m.handW = null;
@@ -1458,7 +1481,7 @@
     if (f.lobMesh && f.sig && f.sig.kick) { { const ft = m.pts[ID.FR]; f.lobMesh.position.set(ft.x + Math.sin(f.a) * 0.35, Math.max(ft.y, A.fy + 0.32), ft.z + Math.cos(f.a) * 0.35); } }
     else if (f.lobMesh) { const h = m.pts[ID.AR]; f.lobMesh.position.copy(h); f.lobMesh.position.y += f.sig.sig === "cat" ? 0 : 0.15; f.lobMesh.rotation.y = f.a; }
     if (!ref && f.inj && isUp(f)) injPose(f, q, dt, t, mv);
-    const kr = 1 - Math.exp(-rate * dt); for (const k of KEYS) p[k] += (q[k] - p[k]) * kr;
+    { const w = rate * 1.6, pv = m.pv || (m.pv = {}), e = Math.exp(-w * dt); for (const k of KEYS) { const x = p[k] - q[k], v = pv[k] || 0, c = (v + w * x) * dt; p[k] = q[k] + (x + c) * e; pv[k] = (v - w * c) * e; } }
     Real.draw(m, dt);
     if (ref) return;
     if (f.cat) { f.cat.t -= dt; const c = f.cat.m, h = m.pts[ID.HD]; c.position.copy(h).add(wv.set(0, -0.25, 0.75).applyQuaternion(m.rq.h)); c.quaternion.copy(m.rq.h).multiply(new Q4().setFromEuler(WE.set(-0.9, Math.PI, Math.sin(t * 25) * 0.2))); if (f.cat.t <= 0 || m.rag) { bodies.add(c, { v: new V3(Math.sin(f.a) * 3, 5, Math.cos(f.a) * 3), life: 1.3, junk: 1 }); f.cat = null; sfx.meow(); } }
@@ -1487,7 +1510,7 @@
     if (S.f.length && S.phase !== "done" && up.length) {
       let x0 = 99, x1 = -99, z0 = 99, z1 = -99; up.forEach((f) => { x0 = Math.min(x0, f.x); x1 = Math.max(x1, f.x); z0 = Math.min(z0, f.z); z1 = Math.max(z1, f.z); }); let cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, sp = Math.hypot(x1 - x0, z1 - z0);
       if (S.me && isUp(S.me)) { const o = S.me.target; cx = S.me.x; cz = S.me.z; sp = 3; if (o) { cx = lerp(cx, o.x, 0.42); cz = lerp(cz, o.z, 0.42); sp = dist(S.me, o); } }
-      want.set(cx, A.fy + 1.75, cz); D = (10.2 + sp * 1.15) * fit * S.zoom * (S.near ? 1 : 1.45); if (!S.near) want.lerp(new V3(0, A.fy + 1.4, 0), A.half > 8 ? 0.2 : 0.6);
+      want.set(cx, A.fy + 1.75, cz); { const gb = S.f.find((x) => x.state === "grabbed" || x.state === "air"); if (gb) { const hy = gb.m.pts[ID.HD].y - A.fy; if (hy > 2.4) { want.y = A.fy + lerp(1.75, hy - 0.4, 0.6); sp += 1.5; } } } D = (10.2 + sp * 1.15) * fit * S.zoom * (S.near ? 1 : 1.45); if (!S.near) want.lerp(new V3(0, A.fy + 1.4, 0), A.half > 8 ? 0.2 : 0.6);
       // sutradara otomatis: cari sisi samping dua petarung, tetap di depan penonton
       if (S.dragT > 3.5 && up.length >= 2) { const a = S.me && isUp(S.me) ? S.me : up[0], b = a.target && up.includes(a.target) ? a.target : up.find((u) => u !== a); if (b && dist(a, b) > 0.8) { let s = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2; if (Math.cos(s - HOME) < 0) s += Math.PI; const tg = HOME + clamp(wrapA(s - HOME), -0.75, 0.75); S.yaw += clamp(wrapA(tg - S.yaw), -1, 1) * rdt * (S.me ? 0.35 : 0.8); } }
       if (S.phase === "over" && S.winCam) { const w = S.winCam; want.set(w.x, A.fy + 2.1, w.z); D = 8.2 * fit; pitch = 0.16; }

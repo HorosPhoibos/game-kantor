@@ -52,7 +52,7 @@ def hairline(front,temple=.12,nape=-.34):
         a=abs(th)
         return front+(temple-front)*smooth(.45,1.0,a)+(-.10-temple)*smooth(1.0,1.42,a)+(nape+.10)*smooth(1.5,1.95,a)
     return h
-def hair(name,front,T,top,amp,freq,temple=.12,nape=-.34,sweep=0,spike=0):
+def hair(name,front,T,top,amp,freq,temple=.12,nape=-.34,sweep=0,spike=0,part=None):
     H=hairline(front,temple,nape)
     for suf,nu,nv in (('',60,40),('lo',30,20)):
         def off(th,p):
@@ -62,6 +62,7 @@ def hair(name,front,T,top,amp,freq,temple=.12,nape=-.34,sweep=0,spike=0):
             nz=noise.noise(d)*amp+noise.noise(d*2.3)*amp*.5
             nz+=.0045*math.sin(th*46+p.y*9+sweep*40*p.x)*smooth(.05,.3,e)   # garis sisiran halus
             if spike: nz+=abs(noise.noise(Vector((p.x*9,p.y*3,p.z*9))))*spike*smooth(.1,.4,p.y)
+            if part is not None: nz-=.024*G(p.x-part,.016)*smooth(.1,.3,p.y)*smooth(-.25,.05,p.z)   # garis belahan (x negatif = kanan orangnya)
             vol=T+(top-T)*smooth(.1,.5,p.y)+sweep*p.x*smooth(.15,.4,p.y)
             earcut=.06*G(th-1.6,.18)*G(p.y,.12)+.06*G(th+1.6,.18)*G(p.y,.12)
             return -.03+(.03+vol+nz-earcut)*m
@@ -72,6 +73,7 @@ hair('pendek',.31,.026,.042,.01,10,nape=-.3)
 hair('jabrik',.30,.038,.055,.022,8,spike=.1)
 hair('poni',.19,.045,.075,.018,8,temple=.05,nape=-.36)
 hair('belah',.29,.035,.068,.012,9,sweep=.07,nape=-.34)
+hair('belahkanan',.38,.022,.05,.006,12,temple=.21,nape=-.29,sweep=.06,part=-.11)
 hair('gondrong',.27,.07,.09,.035,6,temple=.06,nape=-.5)
 M=Model(); CAP=C('cap',.85,0,0,1)
 def capoff(th,p): return -.03+.085*smooth(.17,.2,p.y+.02*abs(math.cos(th)))+.02*smooth(.3,.55,p.y)

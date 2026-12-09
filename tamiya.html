@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b2a55">
-<title>Balap Tamiya Kantor</title>
+<title>Balap Mobil Mini Kantor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Silkscreen&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kantor.css">
@@ -47,12 +47,12 @@ canvas#game { image-rendering: auto; }
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Lintasan balap mini 4WD 3D di aula kantor"></canvas>
+<canvas id="game" aria-label="Lintasan balap mobil mini 3D di aula kantor"></canvas>
 <a class="back" href="index.html" id="back">◀ Menu</a>
 
 <section class="screen" id="s-title">
-  <h1>BALAP<br>TAMIYA</h1>
-  <p class="tag">Kejuaraan mini 4WD antar karyawan. Tiap orang punya mobil rakitan sendiri. Lintasan 3 jalur, ada jembatan pindah jalur, tanjakan lompat, dan tikungan maut. Mobil jalan sendiri; kamu tinggal nonton dan tebak juaranya!</p>
+  <h1>BALAP<br>MOBIL MINI</h1>
+  <p class="tag">Kejuaraan mobil mini antar karyawan. Tiap orang punya mobil jagoan sendiri, dari van Sidik sampai mobil pemadam Wawan. Lintasan 3 jalur, ada jembatan pindah jalur, tanjakan lompat, dan tikungan maut. Mobil jalan sendiri; kamu tinggal nonton dan tebak juaranya!</p>
   <div class="modes">
     <button id="go-pick"><span class="ic">🏎️</span><span><b>Balap 3 Mobil</b><small>Pilih 3 pembalap, satu jalur seorang</small></span></button>
     <button id="go-rand"><span class="ic">🎲</span><span><b>Balap Acak</b><small>Langsung kocok 3 pembalap</small></span></button>
@@ -63,10 +63,14 @@ canvas#game { image-rendering: auto; }
     <button class="chip" data-lap="3">3 lap</button><button class="chip" data-lap="6">6 lap</button><button class="chip" data-lap="9">9 lap</button>
   </div>
   <div class="opts">
-    <span style="font-weight:700">Lintasan:</span>
+    <span style="font-weight:700">Sirkuit:</span>
+    <button class="chip" data-trek="0">Oval Kantor</button><button class="chip" data-trek="1">Kacang Pantry</button><button class="chip" data-trek="2">Ular Gudang</button>
+  </div>
+  <div class="opts">
+    <span style="font-weight:700">Tingkat:</span>
     <button class="chip" data-lv="0">Santai</button><button class="chip" data-lv="1">Normal</button><button class="chip" data-lv="2">Ganas (sering course out)</button>
   </div>
-  <p class="disclaimer">Taruhan pakai <b>Poin Kantor</b> bohongan (dompetnya sama dengan Ring Kantor & Tenis Kantor). Mobil dan lintasan desain sendiri, bukan produk asli.</p>
+  <p class="disclaimer">Taruhan pakai <b>Poin Kantor</b> bohongan (dompetnya sama dengan Ring Kantor & Tenis Kantor). Model mobil dari Kenney (CC0), lintasan desain sendiri.</p>
 </section>
 
 <section class="screen" id="s-pick" hidden>
@@ -123,11 +127,12 @@ canvas#game { image-rendering: auto; }
 <div class="err" id="err" hidden></div>
 <div class="load" id="load"><div><i></i>Merakit mobil…</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="characters.js"></script>
 <script src="arcade.js"></script>
 <script src="kantor3d.js"></script>
-<script src="models.js"></script>
-<script src="real3d.js"></script>
-<script src="tamiya.js"></script>
+<script src="models.js?v=6"></script>
+<script src="real3d.js?v=6"></script>
+<script src="tamiya.js?v=5"></script>
 </body>
 </html>
