@@ -400,7 +400,7 @@
       g.add(B(2 * H + 1, A.fy, 2 * H + 1, 0x5f5e5c, 0, A.fy / 2 - 0.01, 0, { b: 0.06 }));
       floorTex((x, W) => { x.fillStyle = "#6f6e6b"; x.fillRect(0, 0, W, W); speck(x, W, 16000, ["#4a4947", "#8f8e8a", "#3a3937"], 0.35, 2.4); x.fillStyle = "#e9e6dd"; for (let k = 0; k < 6; k++) x.fillRect(90 + k * 168, 70, 12, 270); x.fillRect(90, 60, 852, 12); x.font = `90px ${FONT}`; x.globalAlpha = 0.8; x.fillText("P", 480, 620); }, 1, 2 * H + 0.9, 0.9);
       N("truk", -(H - 1.6), A.fy, -(H - 2.9), 0);
-      { const tx = -(H - 1.6), tz = -(H - 2.9), r = { x0: tx - 1.5, x1: tx + 1.5, z0: tz - 3.15, z1: tz + 3.25 }; A.obst = [r]; A.solids = [Object.assign({ h: A.fy + 3.45 }, r)]; A.tops = [Object.assign({ h: A.fy + 3.45 }, r)]; } /* mobil box padat: tidak bisa ditembus */ spots.push({ x: -(H - 1.6), z: -(H - 1.9), h: 3.45, name: "atap mobil box" }); N("mobil", H + 2.6, 0, 3, 0, { tint: 0x8c1f1a }); N("mobil", -2.2, 0, -(H + 2.4), Math.PI / 2, { tint: 0x9aa3ad }); for (let k = 0; k < 3; k++) N("kerucut", H - 0.3, A.fy, -2.4 + k * 1.6);
+      { const tx = -(H - 1.6), tz = -(H - 2.9), r = { x0: tx - 1.5, x1: tx + 1.5, z0: tz - 3.15, z1: tz + 3.25 }; A.obst = [Object.assign({ pad: 0.38 }, r)]; A.solids = [Object.assign({ h: A.fy + 3.45 }, r)]; A.tops = [Object.assign({ h: A.fy + 3.45 }, r)]; } /* mobil box padat: tidak bisa ditembus */ spots.push({ x: -(H - 1.6), z: -(H - 1.9), h: 3.45, name: "atap mobil box" }); N("mobil", H + 2.6, 0, 3, 0, { tint: 0x8c1f1a }); N("mobil", -2.2, 0, -(H + 2.4), Math.PI / 2, { tint: 0x9aa3ad }); for (let k = 0; k < 3; k++) N("kerucut", H - 0.3, A.fy, -2.4 + k * 1.6);
     }
     const D = A.seatD;
     [[0, -1], [-1, 0]].forEach(([sx, sz]) => {
@@ -1122,7 +1122,7 @@
     }
     if (A.obst || A.glass) {
       const R2 = 0.42, rects = (A.obst || []).concat((A.glass || []).filter((g2) => !g2.broken && !g2.edge).map((g2) => ({ x0: g2.x0 - 0.12, x1: g2.x1 + 0.12, z0: g2.z0 - 0.12, z1: g2.z1 + 0.12 })));
-      S.f.forEach((f) => { if (f.gone || f.m.rag || ["climbTo", "perch", "air", "ram", "tikus", "swim", "ko", "grabbed"].includes(f.state)) return; for (const r of rects) { const x0 = r.x0 - R2, x1 = r.x1 + R2, z0 = r.z0 - R2, z1 = r.z1 + R2; if (f.x <= x0 || f.x >= x1 || f.z <= z0 || f.z >= z1) continue; const dl = f.x - x0, dr = x1 - f.x, dn = f.z - z0, df = z1 - f.z, m = Math.min(dl, dr, dn, df), t = f.target; if (m === dl) f.x = x0; else if (m === dr) f.x = x1; else if (m === dn) f.z = z0; else f.z = z1; if (t) { if (m === dl || m === dr) f.z += Math.sign(t.z - f.z || 1) * 0.04; else f.x += Math.sign(t.x - f.x || 1) * 0.04; } } });
+      S.f.forEach((f) => { if (f.gone || f.m.rag || ["climbTo", "perch", "air", "ram", "tikus", "swim", "ko", "grabbed"].includes(f.state)) return; for (const r of rects) { const R3 = R2 + (r.pad || 0), x0 = r.x0 - R3, x1 = r.x1 + R3, z0 = r.z0 - R3, z1 = r.z1 + R3; if (f.x <= x0 || f.x >= x1 || f.z <= z0 || f.z >= z1) continue; const dl = f.x - x0, dr = x1 - f.x, dn = f.z - z0, df = z1 - f.z, m = Math.min(dl, dr, dn, df), t = f.target; if (m === dl) f.x = x0; else if (m === dr) f.x = x1; else if (m === dn) f.z = z0; else f.z = z1; if (t) { if (m === dl || m === dr) f.z += Math.sign(t.z - f.z || 1) * 0.04; else f.x += Math.sign(t.x - f.x || 1) * 0.04; } } });
     }
   }
   // ---------- tembok & kaca ----------
@@ -1464,7 +1464,9 @@
     // ---------- barang di tangan ----------
     if (f.prop) {
       const W = WEAP[f.prop.kind], hv = W.style === "berat", one = W.style === "satu", [tw, ts] = SWT[W.style], sd = f.side || 1; let K = 14; m.handW = null;
-      let a = hv ? [0, 1.78 + 0.03 * br, 0.74, 0, 0, 0] : [0.34, 1.8 + 0.03 * br, 0.5, -0.45, 0, -0.28], cy = hv ? 0 : -0.15; q.cp = hv ? 0.02 : 0.1; if (hv) { q.pp = -0.1; q.pyw = 0; }
+      const kursi = f.prop.kind === "kursi", bob = Math.abs(Math.sin(f.ph * 1)) * mv;
+      let a = hv ? [0, 1.66 + 0.03 * br - 0.05 * bob, 0.78, 0, 0, 0] : kursi ? [0, 2.05 + 0.03 * br - 0.04 * bob, 0.95, 0.3, 0, 0] : [0.34, 1.8 + 0.03 * br, 0.5, -0.45, 0, -0.28], cy = hv || kursi ? 0 : -0.15; q.cp = hv ? -0.14 : kursi ? -0.06 : 0.1;
+      if (hv || kursi) { q.pp = hv ? -0.08 : -0.04; q.pyw = 0; q.py -= (hv ? 0.1 : 0.05) + 0.05 * bob; q.hp = hv ? 0.12 : 0.05; } // badan condong ke belakang menahan beban, lutut sedikit tekuk
       if (st2 === "swing") {
         const reach = hv ? 1.35 : one ? 1.75 : 1.95, tgY = o ? lp(f, o.m.pts[ID.HD])[1] : 3, hit = f.t - tw; q.pz = clamp(dd - reach, -0.2, 0.9) * back((f.t - tw * 0.6) / (tw * 0.4 + ts));
         if (f.t < tw) { const k = back(f.t / (tw * 0.8)); if (hv) { a = [0, lerp(1.78, 3.85, k), lerp(0.74, -0.12, k), -0.35 * k, 0, 0]; q.cp = -0.3 * k; q.py = -0.25 * Math.sin(k * Math.PI) - 0.02; q.f0z = 0.4; } else { a = [0.42 * sd, lerp(1.8, 2.7, k), lerp(0.5, -0.1, k), lerp(-0.45, -1.35, k), 0, -0.75 * sd * k]; cy = -0.85 * sd * k; q.cp = -0.12 * k; } q.f0z = 0.42; K = 20; }
